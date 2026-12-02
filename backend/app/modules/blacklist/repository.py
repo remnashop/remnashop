@@ -59,7 +59,12 @@ class BlacklistRepository:
         normalized = normalize_identity(kind, value)
         if normalized is None:
             return False
-        row = await self._get_or_create_row()
+        await self._get_or_create_row()
+        # Parallel restrictions need to append to the current lists, including
+        # identities added by another worker while this transaction was waiting.
+        row = await self.session.get_one(
+            Blacklist, SINGLETON_ID, with_for_update=True, populate_existing=True
+        )
         if kind is BlacklistKind.TELEGRAM_ID:
             as_int = int(normalized)
             if as_int in row.blocked_telegram_ids:
@@ -76,7 +81,9 @@ class BlacklistRepository:
         normalized = removal_key(kind, value)
         if normalized is None:
             return False
-        row = await self.session.get(Blacklist, SINGLETON_ID)
+        row = await self.session.get(
+            Blacklist, SINGLETON_ID, with_for_update=True, populate_existing=True
+        )
         if row is None:
             return False
         if kind is BlacklistKind.TELEGRAM_ID:

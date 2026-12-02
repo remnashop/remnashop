@@ -38,6 +38,7 @@ from app.modules.subscriptions.usecases import (
     DeleteDeviceUseCase,
     DeleteSubscriptionUseCase,
     DeleteUserSubscriptionsUseCase,
+    DisableAntifraudTrialUseCase,
     DisableExpiredSubscriptionUseCase,
     EndGraceUseCase,
     EnterGraceUseCase,
@@ -153,6 +154,7 @@ class SubscriptionsProvider(Provider):
         RestoreDuePanelConfigsUseCase,
         SweepGraceUseCase,
         WarnOfExpiryDisableUseCase,
+        DisableAntifraudTrialUseCase,
         DisableExpiredSubscriptionUseCase,
         SweepExpiryDisableUseCase,
     )

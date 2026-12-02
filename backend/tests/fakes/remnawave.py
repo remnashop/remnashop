@@ -291,6 +291,17 @@ def _route_users(
 def _route_hwid(
     request: httpx.Request, path: str, hwid_store: FakeHwidStore
 ) -> Optional[httpx.Response]:
+    if path == "/api/hwid/devices" and request.method == "GET":
+        devices = sorted(
+            (device for bindings in hwid_store.values() for device in bindings),
+            key=lambda device: device["createdAt"],
+        )
+        start = int(request.url.params.get("start", "0"))
+        size = int(request.url.params.get("size", "25"))
+        return httpx.Response(
+            200,
+            json={"response": {"total": len(devices), "devices": devices[start : start + size]}},
+        )
     if path == "/api/hwid/devices/delete" and request.method == "POST":
         return _handle_delete_hwid_device(request, hwid_store)
     if path == "/api/hwid/devices/delete-all" and request.method == "POST":

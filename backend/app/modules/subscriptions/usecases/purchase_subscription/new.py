@@ -204,10 +204,11 @@ class NewPurchase:
                 if (
                     locked_trial.addon_entitlements != trial.addon_entitlements
                     or locked_trial.disabled_by_expiry != trial.disabled_by_expiry
+                    or locked_trial.status is SubscriptionStatus.DISABLED
                 ):
                     # an addon grant pushed the trial's limits over this plan's meanwhile, or
-                    # the expiry rule switched it off; both hold this lock while they write
-                    # the row, so redo ours
+                    # the expiry rule or antifraud switched it off. Their row lock
+                    # serializes this reapply before the paid successor takes ownership.
                     panel_user = await self._remnawave_sdk.users.update_user(
                         configure_for_plan(trial.remnawave_user_id, plan, expire_at, enable=True)
                     )

@@ -216,6 +216,8 @@ class SubscriptionDeviceAddedEvent(UserEvent):
     platform: Optional[str] = None
     device_model: Optional[str] = None
     os_version: Optional[str] = None
+    device_created_at: Optional[str] = None
+    is_trial: Optional[bool] = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -226,6 +228,8 @@ class SubscriptionDeviceRemovedEvent(UserEvent):
     platform: Optional[str] = None
     device_model: Optional[str] = None
     os_version: Optional[str] = None
+    device_created_at: Optional[str] = None
+    is_trial: Optional[bool] = None
 
 
 @dataclass(frozen=True, kw_only=True)

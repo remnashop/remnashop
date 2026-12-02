@@ -133,28 +133,22 @@ class ChangePurchase:
         # keeps old's panel user (same id, same subscription_url the client
         # already has) and changes only the plan config (limits, squads,
         # expiry); the local row is replaced below
-        panel_user = await self._remnawave_sdk.users.update_user(
-            await self._plan_config(old, plan, final_expire_at)
-        )
+        panel_user = None
+        if not old.is_trial:
+            panel_user = await self._remnawave_sdk.users.update_user(
+                await self._plan_config(old, plan, final_expire_at)
+            )
+        restore_target = old
 
         try:
             async with self._uow:
-                # a second plan change or a delete may have raced this one
-
-                # Keep order/mandate/subscription locking consistent with the debit worker.
-                await self._recurring_closer.close_for_plan_change(old.id)
-                locked_old = await self._subscription_repository.get_by_id_for_update(old.id)
-                if locked_old.status is SubscriptionStatus.DELETED:
-                    raise SupersededError(
-                        "Subscription was already changed or deleted while this request "
-                        "was in flight",
-                        code=ErrorCode.PURCHASE_SUPERSEDED,
+                locked_old = await self._lock_change_target(old)
+                if panel_user is None:
+                    # Reuse of a trial's panel user must serialize with an antifraud disable.
+                    restore_target = locked_old
+                    panel_user = await self._remnawave_sdk.users.update_user(
+                        await self._plan_config(locked_old, plan, final_expire_at)
                     )
-                if (
-                    locked_old.expire_at != old.expire_at
-                    or locked_old.addon_entitlements != old.addon_entitlements
-                ):
-                    raise _TargetMovedError(locked_old, switched_on=old.disabled_by_expiry)
                 panel_user = await self._past_switch_off(old, locked_old, panel_user)
                 old_paid = await self._subscription_repository.is_paid(old.id)
                 await self._subscription_repository.mark_deleted(old.id)
@@ -171,29 +165,19 @@ class ChangePurchase:
                     )
                 )
                 await self._record_credit(old, updated, data, term)
-                if data.idempotency_key is not None:
-                    await self._idempotency.link(data.idempotency_key, updated.id, data.claim_token)
-                if data.publish_event:
-                    await self._event_publisher.publish(
-                        SubscriptionChangedEvent(
-                            user=actor,
-                            subscription_id=updated.id,
-                            previous_subscription_id=old.id,
-                            previous_plan_snapshot=old.plan_snapshot.to_json(),
-                            payment_key=data.idempotency_key,
-                            added_days=None if data.keep_expire_at else term.own_days,
-                        )
-                    )
+                await self._publish_change(actor, old, updated, data, term)
         except SupersededError:
             # the row that replaced old owns the panel user now; give it its config back
-            await revert_panel_to_owner(
-                self._remnawave_sdk, self._subscription_repository, self._uow, old
-            )
+            if panel_user is not None:
+                await revert_panel_to_owner(
+                    self._remnawave_sdk, self._subscription_repository, self._uow, old
+                )
             raise
         except _TargetMovedError:
             raise
         except Exception:
-            await self._revert_failed_change(old)
+            if panel_user is not None:
+                await self._revert_failed_change(restore_target)
             raise
 
         if data.duration_days == 0 and old.is_unlimited and data.price_paid == ZERO_AMOUNT:
@@ -208,6 +192,41 @@ class ChangePurchase:
             f"({credit_days}d credit applied)"
         )
         return updated
+
+    async def _lock_change_target(self, old: SubscriptionDto) -> SubscriptionDto:
+        # Keep order/mandate/subscription locking consistent with the debit worker.
+        await self._recurring_closer.close_for_plan_change(old.id)
+        locked = await self._subscription_repository.get_by_id_for_update(old.id)
+        if locked.status is SubscriptionStatus.DELETED:
+            raise SupersededError(
+                "Subscription was already changed or deleted while this request was in flight",
+                code=ErrorCode.PURCHASE_SUPERSEDED,
+            )
+        if locked.expire_at != old.expire_at or locked.addon_entitlements != old.addon_entitlements:
+            raise _TargetMovedError(locked, switched_on=old.disabled_by_expiry)
+        return locked
+
+    async def _publish_change(
+        self,
+        actor: Actor,
+        old: SubscriptionDto,
+        updated: SubscriptionDto,
+        data: PurchaseSubscriptionDto,
+        term: _NewTerm,
+    ) -> None:
+        if data.idempotency_key is not None:
+            await self._idempotency.link(data.idempotency_key, updated.id, data.claim_token)
+        if data.publish_event:
+            await self._event_publisher.publish(
+                SubscriptionChangedEvent(
+                    user=actor,
+                    subscription_id=updated.id,
+                    previous_subscription_id=old.id,
+                    previous_plan_snapshot=old.plan_snapshot.to_json(),
+                    payment_key=data.idempotency_key,
+                    added_days=None if data.keep_expire_at else term.own_days,
+                )
+            )
 
     async def _past_switch_off(
         self, old: SubscriptionDto, locked_old: SubscriptionDto, panel_user: UpdateUserResponseDto

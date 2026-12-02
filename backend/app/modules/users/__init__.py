@@ -2,6 +2,7 @@ from app.modules.users.bot_blocked import mark_bot_blocked
 from app.modules.users.di import get_users_providers
 from app.modules.users.display_name import clean_display_name
 from app.modules.users.dto import (
+    BlockUserDto,
     CabinetSignInMethod,
     CreateUserDto,
     FirstTouchDto,
@@ -38,6 +39,7 @@ from app.modules.users.schemas import (
 from app.modules.users.stats_repository import UserStatsRepository
 from app.modules.users.unsubscribe import unsubscribe_token
 from app.modules.users.usecases import (
+    BlockUserUseCase,
     FindTelegramUserUseCase,
     RegisterCabinetUserUseCase,
     RegisterTelegramUserUseCase,
@@ -52,6 +54,8 @@ from app.modules.users.visibility import (
 )
 
 __all__ = [
+    "BlockUserDto",
+    "BlockUserUseCase",
     "CabinetSignInMethod",
     "CabinetUserRegisteredEvent",
     "CreateUserDto",

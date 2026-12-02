@@ -692,3 +692,14 @@ recurring-terms-text =
     - After a bank decline: retries at { $retry_hours } hours from the first failure
     - After a provider error: retries every { $retry_minutes } min., until { $overdue_hours } hours after expiry
     - The saved payment method is deleted { $retention_days } days after auto-renewal is disabled
+
+ntf-antifraud-incident-detected = A device previously used for another trial was observed on trial #{ $subscription_id }. Open Antifraud to review incident #{ $incident_id }.
+    .title = Repeated trial detected
+    .emoji = 🛡
+
+ntf-customer-antifraud-penalty-applied = { $action ->
+    [BLOCK_ACCOUNT] We detected repeated use of a trial on a device and blocked your account. Contact support if you believe this was a mistake.
+   *[other] We detected repeated use of a trial on a device and disabled your trial subscription. Contact support if you believe this was a mistake.
+ }
+    .title = Trial usage notice
+    .emoji = 🛡
