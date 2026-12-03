@@ -62,6 +62,9 @@ export function PromocodeLimitsFields({ idPrefix, value, onChange, plans }: Prom
           placeholder={t(`promocodes.availability.${value.availability}`)}
           options={AVAILABILITIES.map((option) => ({ value: option, label: t(`promocodes.availability.${option}`) }))}
         />
+        {value.availability === "ONE_PURCHASE" && (
+          <p className="mt-1.5 text-xs text-muted-foreground">{t("promocodes.limits.onePurchaseHint")}</p>
+        )}
       </Field>
 
       {value.availability === "EXISTING" && (

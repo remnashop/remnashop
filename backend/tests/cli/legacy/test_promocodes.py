@@ -70,3 +70,14 @@ def test_activation_subscription_null() -> None:
         {"id": 2, "promocode_id": 1, "user_id": 1, "subscription_id": None, "activated_at": NOW}
     ]
     assert report.skips[0].source_id == "3"
+
+
+def test_one_purchase_availability_is_kept() -> None:
+    promos, _ = transform_promocodes(
+        [_promo(reward_type="DURATION", reward=7, plan_snapshot=None, availability="ONE_PURCHASE")],
+        [],
+        plan_ids=set(),
+        user_ids=set(),
+        report=MigrationReport(),
+    )
+    assert promos[0]["availability"] is PromocodeAvailability.ONE_PURCHASE
