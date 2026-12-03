@@ -5,7 +5,7 @@ RUN npm ci --ignore-scripts
 COPY frontend/ ./
 RUN npm run build
 
-FROM ghcr.io/astral-sh/uv:python3.12-alpine@sha256:7fb7cdfb345b596cf096f713fafb78fd814bb594a0d4136d32f6fdcc73ad5a00 AS backend-builder
+FROM ghcr.io/astral-sh/uv:python3.12-alpine@sha256:b6699d1d3cae78a8dddd468e674eb695106ca8e34372bfa93dc36a94159714ee AS backend-builder
 WORKDIR /opt/remnashop
 ARG UV_EXTRA=""
 COPY backend/pyproject.toml backend/uv.lock ./
