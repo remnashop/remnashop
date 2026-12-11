@@ -186,6 +186,18 @@ class CreateCheckoutUseCase(UseCase[CreateCheckoutDto, CheckoutResultDto, UserDt
                 f"Trial is not available for user '{user_id}'", code=ErrorCode.TRIAL_NOT_AVAILABLE
             )
 
+    async def _recheck_plan_discount(self, plan: PlanDto, quote: PriceQuote, user_id: int) -> None:
+        """Under the per-user lock: the quote counted uses before it, so a racing
+        checkout may have taken the last discounted purchase meanwhile."""
+        limit = plan.discount_purchase_limit
+        if quote.plan_discount_percent == 0 or limit is None:
+            return
+        if await self._pricer.plan_discount_uses(plan, user_id) >= limit:
+            raise ConflictError(
+                f"Plan '{plan.id}' discount limit reached for user '{user_id}'",
+                code=ErrorCode.PRICE_CHANGED,
+            )
+
     async def _cancel_replaced(
         self, user_id: int, order_id: Optional[int], channel: PurchaseChannel
     ) -> Optional[int]:
@@ -260,6 +272,7 @@ class CreateCheckoutUseCase(UseCase[CreateCheckoutDto, CheckoutResultDto, UserDt
                 raise NotFoundError(
                     f"Plan '{data.plan_id}' not found", code=ErrorCode.PLAN_NOT_FOUND
                 )
+            await self._recheck_plan_discount(plan, quote, actor.id)
             if plan.is_trial:
                 await self._reserve_trial(actor.id, is_free=is_free)
             if data.purchase_type is PurchaseType.NEW:

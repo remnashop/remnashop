@@ -46,13 +46,13 @@ class ListPromocodeTargetsUseCase(UseCase[ListPromocodeTargetsDto, list[Subscrip
     ) -> list[SubscriptionDto]:
         async with self._uow:
             promo = await get_usable_promocode(self._promocode_repository, data.code)
-        await assert_available_to(
-            promo,
-            actor,
-            self._subscription_repository,
-            self._referrer_lookup,
-            self._transaction_repository,
-        )
+            await assert_available_to(
+                promo,
+                actor,
+                self._subscription_repository,
+                self._referrer_lookup,
+                self._transaction_repository,
+            )
         if promo.reward_type not in PLAN_LIMITED_REWARDS:
             return []
 

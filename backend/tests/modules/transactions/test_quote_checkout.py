@@ -595,3 +595,45 @@ async def test_quote_drops_the_plan_discount_after_the_limit(
 
     await transaction_repository.mark_status(bought.id, TransactionStatus.REFUNDED)
     assert (await quote_use_case(actor, _quote_dto(plan))).plan_discount_percent == 30
+
+    # an unpaid order at the sale price holds the use until it expires
+    async with uow:
+        await transaction_repository.create(
+            replace(
+                _order_dto(user_id=actor.id, plan_id=plan.id, idempotency_key="limit-pending"),
+                plan_discount_percent=30,
+            )
+        )
+    assert (await quote_use_case(actor, _quote_dto(plan))).plan_discount_percent == 0
+
+
+async def test_checkout_rechecks_the_plan_discount_limit_under_the_lock(
+    checkout_use_case: CreateCheckoutUseCase,
+    pricer: CheckoutPricer,
+    plan_repository: PlanRepository,
+    gateway_repository: GatewayRepository,
+    uow: UnitOfWork,
+    monkeypatch: pytest.MonkeyPatch,
+    _active_yookassa: None,
+    actor: UserDto,
+    plan: PlanDto,
+) -> None:
+    async with uow:
+        await plan_repository.update_discount(
+            UpdatePlanDiscountDto(
+                plan_id=plan.id,
+                discount_percent=30,
+                discount_starts_at=None,
+                discount_ends_at=None,
+                discount_purchase_limit=1,
+            )
+        )
+    # the quote sees the sale free, a racing checkout takes it before the lock
+    monkeypatch.setattr(pricer, "plan_discount_uses", AsyncMock(side_effect=[0, 1]))
+    before = await _order_count(gateway_repository.session, actor.id)
+
+    with pytest.raises(ConflictError) as error:
+        await checkout_use_case(actor, _checkout_dto(actor, plan))
+
+    assert error.value.code is ErrorCode.PRICE_CHANGED
+    assert await _order_count(gateway_repository.session, actor.id) == before
