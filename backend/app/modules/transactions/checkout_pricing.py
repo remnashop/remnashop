@@ -147,12 +147,7 @@ class CheckoutPricer:
     ) -> PriceQuote:
         async with self._uow:
             rates = await self._pricing_repository.get_rate_table()
-            uses = 0
-            if plan.discount_purchase_limit is not None and plan.active_discount(datetime_now()):
-                counts = await self._transaction_repository.count_paid_plan_discounts(
-                    user.id, {plan.id: plan.discount_starts_at}
-                )
-                uses = counts.get(plan.id, 0)
+            uses = await self.plan_discount_uses(plan, user.id)
             return quote_price(
                 plan,
                 duration_days,
@@ -164,6 +159,16 @@ class CheckoutPricer:
                 gateway_min_amount=gateway_min_amount,
                 plan_discount_uses=uses,
             )
+
+    async def plan_discount_uses(self, plan: PlanDto, user_id: int) -> int:
+        """Inside the caller's unit of work. 0 for a plan without a running limited sale."""
+        now = datetime_now()
+        if plan.discount_purchase_limit is None or not plan.active_discount(now):
+            return 0
+        counts = await self._transaction_repository.count_plan_discount_uses(
+            user_id, {plan.id: plan.discount_starts_at}, now
+        )
+        return counts.get(plan.id, 0)
 
     async def method_markup(
         self, gateway_type: Optional[PaymentGatewayType], method: Optional[PaymentMethodKind]

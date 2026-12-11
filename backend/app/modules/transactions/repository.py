@@ -848,8 +848,8 @@ class TransactionRepository:
             or 0
         )
 
-    async def count_paid_plan_discounts(
-        self, user_id: int, since_by_plan: dict[int, Optional[datetime]]
+    async def count_plan_discount_uses(
+        self, user_id: int, since_by_plan: dict[int, Optional[datetime]], now: datetime
     ) -> dict[int, int]:
         if not since_by_plan:
             return {}
@@ -863,7 +863,15 @@ class TransactionRepository:
             select(Transaction.plan_id, func.count())
             .where(
                 Transaction.user_id == user_id,
-                Transaction.status == TransactionStatus.PAID,
+                # an unpaid order holds its use until it expires, so a second one
+                # opened meanwhile can't take the sale price too
+                or_(
+                    Transaction.status == TransactionStatus.PAID,
+                    and_(
+                        Transaction.status == TransactionStatus.PENDING,
+                        Transaction.expires_at > now,
+                    ),
+                ),
                 Transaction.plan_discount_percent > 0,
                 _NOT_TEST,
                 or_(*per_plan),

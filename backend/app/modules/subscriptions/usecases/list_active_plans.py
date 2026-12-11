@@ -151,7 +151,7 @@ class ListActivePlansUseCase(UseCase[ListActivePlansDto, PlanCatalogDto, UserDto
                 for plan in purchasable
                 if plan.discount_purchase_limit is not None and plan.active_discount(now)
             }
-            uses = await self._plan_discount_usage.count_paid_plan_discounts(actor.id, limited)
+            uses = await self._plan_discount_usage.count_plan_discount_uses(actor.id, limited, now)
         renewal = renew_id is not None
         return PlanCatalogDto(
             plans=[

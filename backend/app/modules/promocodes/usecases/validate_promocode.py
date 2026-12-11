@@ -60,14 +60,14 @@ class ValidatePromocodeUseCase(UseCase[ValidatePromocodeDto, PromocodeDto, UserD
                         f"Promocode '{promo.code}' already activated by this user",
                         code=ErrorCode.PROMOCODE_ALREADY_ACTIVATED,
                     )
+            await assert_available_to(
+                promo,
+                actor,
+                self._subscription_repository,
+                self._referrer_lookup,
+                self._transaction_repository,
+            )
 
-        await assert_available_to(
-            promo,
-            actor,
-            self._subscription_repository,
-            self._referrer_lookup,
-            self._transaction_repository,
-        )
         assert_discount_improves(promo, actor)
         if promo.reward_type is PromocodeRewardType.SUBSCRIPTION:
             await assert_subscription_reward_grantable(

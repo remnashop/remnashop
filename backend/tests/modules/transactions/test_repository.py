@@ -961,7 +961,7 @@ async def test_paid_sums_take_more_user_ids_than_asyncpg_takes_parameters(
     assert sums == {}
 
 
-async def test_count_paid_plan_discounts(
+async def test_count_plan_discount_uses(
     transaction_repository: TransactionRepository,
     plan_repository: PlanRepository,
     user_repository: UserRepository,
@@ -1009,6 +1009,12 @@ async def test_count_paid_plan_discounts(
 
     await order("dc-paid")
     await order("dc-pending", status=TransactionStatus.PENDING)
+    await order("dc-pending-expired", status=TransactionStatus.PENDING)
+    await session.execute(
+        update(Transaction)
+        .where(Transaction.idempotency_key == "dc-pending-expired")
+        .values(expires_at=now - timedelta(minutes=1))
+    )
     await order("dc-refunded", status=TransactionStatus.REFUNDED)
     await order("dc-full-price", plan_discount=0)
     await order("dc-test", is_test=True)
@@ -1016,9 +1022,10 @@ async def test_count_paid_plan_discounts(
     await order("dc-other-plan", plan=other_plan.id, created_at=since - timedelta(days=30))
     await order("dc-other-user", user=other_user.id)
 
-    counts = await transaction_repository.count_paid_plan_discounts(
-        user_id, {plan_id: since, other_plan.id: None}
+    counts = await transaction_repository.count_plan_discount_uses(
+        user_id, {plan_id: since, other_plan.id: None}, now
     )
 
-    assert counts == {plan_id: 1, other_plan.id: 1}
-    assert await transaction_repository.count_paid_plan_discounts(user_id, {}) == {}
+    # paid and the payable pending one; refunded, full price, test, expired and older don't
+    assert counts == {plan_id: 2, other_plan.id: 1}
+    assert await transaction_repository.count_plan_discount_uses(user_id, {}, now) == {}

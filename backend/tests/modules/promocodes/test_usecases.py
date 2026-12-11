@@ -897,37 +897,39 @@ async def test_activate_prior_customers_only_refuses_a_customer_since_the_code(
     event_publisher,
 ) -> None:
     # the NEW code of the same campaign bought the subscription after this code existed
-    old_customer = await user_repository.create(CreateUserDto(name="Old", telegram_id=914))
-    newcomer = await user_repository.create(CreateUserDto(name="New", telegram_id=915))
-    promo = await promocode_repository.create(
-        CreatePromocodeDto(
-            code="LOYALONLY",
-            reward_type=PromocodeRewardType.PERSONAL_DISCOUNT,
-            reward=10,
-            availability=PromocodeAvailability.EXISTING,
-            prior_customers_only=True,
-            is_reusable=True,
-        )
-    )
-    for user, panel_id in ((old_customer, 914_001), (newcomer, 915_001)):
-        await subscription_repository.create(
-            CreateSubscriptionDto(
-                user_id=user.id,
-                remnawave_user_id=panel_id,
-                status=SubscriptionStatus.ACTIVE,
-                traffic_limit=100,
-                device_limit=3,
-                expire_at=datetime_now() + timedelta(days=30),
-                url=f"https://example.com/sub/{panel_id}",
-                plan_snapshot=make_plan_snapshot(),
+    # committed: a refused activation rolls its own transaction back
+    async with uow:
+        old_customer = await user_repository.create(CreateUserDto(name="Old", telegram_id=914))
+        newcomer = await user_repository.create(CreateUserDto(name="New", telegram_id=915))
+        promo = await promocode_repository.create(
+            CreatePromocodeDto(
+                code="LOYALONLY",
+                reward_type=PromocodeRewardType.PERSONAL_DISCOUNT,
+                reward=10,
+                availability=PromocodeAvailability.EXISTING,
+                prior_customers_only=True,
+                is_reusable=True,
             )
         )
-    # imported from the panel after the code: as old as its panel user
-    await subscription_repository.session.execute(
-        update(Subscription)
-        .where(Subscription.user_id == old_customer.id)
-        .values(panel_created_at=promo.created_at - timedelta(days=1))
-    )
+        for user, panel_id in ((old_customer, 914_001), (newcomer, 915_001)):
+            await subscription_repository.create(
+                CreateSubscriptionDto(
+                    user_id=user.id,
+                    remnawave_user_id=panel_id,
+                    status=SubscriptionStatus.ACTIVE,
+                    traffic_limit=100,
+                    device_limit=3,
+                    expire_at=datetime_now() + timedelta(days=30),
+                    url=f"https://example.com/sub/{panel_id}",
+                    plan_snapshot=make_plan_snapshot(),
+                )
+            )
+        # imported from the panel after the code: as old as its panel user
+        await subscription_repository.session.execute(
+            update(Subscription)
+            .where(Subscription.user_id == old_customer.id)
+            .values(panel_created_at=promo.created_at - timedelta(days=1))
+        )
     use_case = _activate_use_case(
         promocode_repository,
         subscription_repository,
@@ -981,22 +983,26 @@ async def test_activate_invited_availability_requires_a_referrer(
     uow,
     event_publisher,
 ) -> None:
-    unreferred_actor = await user_repository.create(
-        CreateUserDto(name="Unreferred", telegram_id=305)
-    )
-    referred_actor = await user_repository.create(CreateUserDto(name="Referred", telegram_id=306))
-    referrer = await user_repository.create(CreateUserDto(name="Referrer", telegram_id=307))
-    await referral_repository.create_referral(
-        referrer_id=referrer.id, referred_id=referred_actor.id, level=1
-    )
-    await promocode_repository.create(
-        CreatePromocodeDto(
-            code="INVITEONLY",
-            reward_type=PromocodeRewardType.PERSONAL_DISCOUNT,
-            reward=10,
-            availability=PromocodeAvailability.INVITED,
+    # committed: a refused activation rolls its own transaction back
+    async with uow:
+        unreferred_actor = await user_repository.create(
+            CreateUserDto(name="Unreferred", telegram_id=305)
         )
-    )
+        referred_actor = await user_repository.create(
+            CreateUserDto(name="Referred", telegram_id=306)
+        )
+        referrer = await user_repository.create(CreateUserDto(name="Referrer", telegram_id=307))
+        await referral_repository.create_referral(
+            referrer_id=referrer.id, referred_id=referred_actor.id, level=1
+        )
+        await promocode_repository.create(
+            CreatePromocodeDto(
+                code="INVITEONLY",
+                reward_type=PromocodeRewardType.PERSONAL_DISCOUNT,
+                reward=10,
+                availability=PromocodeAvailability.INVITED,
+            )
+        )
     use_case = _activate_use_case(
         promocode_repository,
         subscription_repository,

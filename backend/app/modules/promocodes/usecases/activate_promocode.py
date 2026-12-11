@@ -83,14 +83,14 @@ class ActivatePromocodeUseCase(UseCase[ActivatePromocodeDto, PromocodeDto, UserD
     async def _execute(self, actor: UserDto, data: ActivatePromocodeDto) -> PromocodeDto:
         async with self._uow:
             promo = await get_usable_promocode(self._promocode_repository, data.code)
+            await assert_available_to(
+                promo,
+                actor,
+                self._subscription_repository,
+                self._referrer_lookup,
+                self._transaction_repository,
+            )
 
-        await assert_available_to(
-            promo,
-            actor,
-            self._subscription_repository,
-            self._referrer_lookup,
-            self._transaction_repository,
-        )
         assert_discount_improves(promo, actor)
 
         target: Optional[SubscriptionDto] = None
