@@ -102,7 +102,26 @@ def quote_price(
         if base_price > 0:
             method_base_price = max(marked_up_base, gateway_min_amount)
 
+    monthly = next(
+        (
+            duration
+            for duration in plan.sellable_durations()
+            if duration.days == 30 and duration.base_price > 0
+        ),
+        None,
+    )
+    monthly_price = (
+        apply_markup(
+            price_for(monthly.base_price, monthly.overrides, currency, rates),
+            rate,
+            user.markup_percent,
+        )
+        if monthly is not None
+        else None
+    )
+
     return PriceQuote(
+        change_credit_monthly_price=monthly_price,
         base_price=base_price,
         discount_percent=discount_percent,
         discount_source=discount_source,
