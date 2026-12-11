@@ -170,6 +170,27 @@ export function BotRequirementsForm() {
                 <Switch checked={revokeOnBlock} onChange={setRevokeOnBlock} />
               </Row>
               <Row
+                icon={ShieldCheck}
+                label={t("settings.botRequirements.trialCaptcha")}
+                description={t("settings.botRequirements.trialCaptchaHint")}
+                expanded={trialCaptchaEnabled}
+                chevron={false}
+                panel={
+                  <Field label={t("settings.botRequirements.trialCaptchaMode")} hint={t("settings.cabinetAuth.captcha.modeHint")}>
+                    <PillTabs
+                      items={CAPTCHA_MODES.map((mode) => ({ key: mode, label: t(`settings.cabinetAuth.captcha.modes.${mode}`) }))}
+                      activeKey={trialCaptchaMode}
+                      onSelect={setTrialCaptchaMode}
+                      disabled={!canManage}
+                    />
+                  </Field>
+                }
+              >
+                <Switch checked={trialCaptchaEnabled} onChange={setTrialCaptchaEnabled} />
+              </Row>
+            </SectionRows>
+            <SectionRows divided>
+              <Row
                 icon={Megaphone}
                 label={t("settings.botRequirements.channelLabel")}
                 description={t("settings.botRequirements.channelHint")}
@@ -192,27 +213,8 @@ export function BotRequirementsForm() {
                   disabled={!canManage || !channelRequired}
                 />
               </Row>
-              <Row
-                icon={ShieldCheck}
-                label={t("settings.botRequirements.trialCaptcha")}
-                description={t("settings.botRequirements.trialCaptchaHint")}
-                expanded={trialCaptchaEnabled}
-                chevron={false}
-                panel={
-                  <Field label={t("settings.botRequirements.trialCaptchaMode")} hint={t("settings.cabinetAuth.captcha.modeHint")}>
-                    <PillTabs
-                      items={CAPTCHA_MODES.map((mode) => ({ key: mode, label: t(`settings.cabinetAuth.captcha.modes.${mode}`) }))}
-                      activeKey={trialCaptchaMode}
-                      onSelect={setTrialCaptchaMode}
-                      disabled={!canManage}
-                    />
-                  </Field>
-                }
-              >
-                <Switch checked={trialCaptchaEnabled} onChange={setTrialCaptchaEnabled} />
-              </Row>
             </SectionRows>
-            <SectionFields divided>
+            <SectionFields flush>
               <Field label={t("settings.botRequirements.channelId")} htmlFor={`${id}-channel-id`} error={channelIdShown}>
                 <Input
                   id={`${id}-channel-id`}

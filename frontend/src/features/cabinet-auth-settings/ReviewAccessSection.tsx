@@ -15,6 +15,7 @@ import { Field } from "@shared/ui/glass/Field";
 import { CopyInput } from "@shared/ui/glass/Input";
 import { Section, SectionFields } from "@shared/ui/glass/Section";
 import { StatusPill } from "@shared/ui/glass/StatusPill";
+import { StatusSwitch } from "@shared/ui/glass/StatusSwitch";
 import { Spinner } from "@shared/ui/Spinner";
 
 type Confirming = "reissue" | "revoke" | null;
@@ -58,31 +59,6 @@ export function ReviewAccessSection() {
     }
   };
 
-  const actions =
-    state.kind === "ready" &&
-    (enabled ? canIssue || canRevoke : canIssue) && (
-      <div className="mt-4 flex flex-wrap items-center gap-3">
-        {enabled ? (
-          <>
-            {canIssue && (
-              <Button variant="glass" icon={RefreshCw} disabled={isBusy} onClick={() => setConfirming("reissue")}>
-                {t("settings.reviewAccess.reissue")}
-              </Button>
-            )}
-            {canRevoke && (
-              <Button variant="glassDanger" disabled={isBusy} onClick={() => setConfirming("revoke")}>
-                {t("settings.reviewAccess.revokeAction")}
-              </Button>
-            )}
-          </>
-        ) : (
-          <Button variant="glassAccent" isLoading={isBusy} onClick={() => void issue()}>
-            {t("settings.reviewAccess.issueAction")}
-          </Button>
-        )}
-      </div>
-    );
-
   return (
     <Section
       icon={UserCheck}
@@ -90,12 +66,22 @@ export function ReviewAccessSection() {
       description={t("settings.reviewAccess.description")}
       aside={
         state.kind === "ready" && (
-          <StatusPill tone={enabled ? "success" : "warning"}>
-            {t(enabled ? "settings.reviewAccess.status.issued" : "settings.reviewAccess.status.notIssued")}
-          </StatusPill>
+          <>
+            {enabled && canIssue && (
+              <Button variant="glass" icon={RefreshCw} disabled={isBusy} onClick={() => setConfirming("reissue")}>
+                {t("settings.reviewAccess.reissue")}
+              </Button>
+            )}
+            <StatusSwitch
+              checked={enabled}
+              saved={enabled}
+              label={t(enabled ? "settings.reviewAccess.status.enabled" : "settings.reviewAccess.status.disabled")}
+              disabled={isBusy || !(enabled ? canRevoke : canIssue)}
+              onChange={(on) => (on ? void issue() : setConfirming("revoke"))}
+            />
+          </>
         )
       }
-      footer={actions}
     >
       {state.kind === "loading" && <Spinner size="card" />}
       {state.kind === "error" && <ErrorState text={t("common.loadError")} />}
@@ -119,7 +105,7 @@ export function ReviewAccessSection() {
           <Field
             label={t("settings.reviewAccess.password")}
             htmlFor={`${id}-password`}
-            hint={
+            info={
               enabled && state.data.expires_at
                 ? t("settings.reviewAccess.expires", { date: formatDate(state.data.expires_at, i18n.language) })
                 : undefined
