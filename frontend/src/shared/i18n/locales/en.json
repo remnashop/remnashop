@@ -2046,11 +2046,11 @@
       "trialOnBotBlock": "Revoke trial on bot block",
       "trialOnBotBlockHint": "Blocking the bot ends a free trial for good, unblocking doesn’t restore it",
       "trialCaptcha": "Captcha before the trial",
-      "trialCaptchaHint": "The customer picks the emoji from a picture before getting a free trial in the bot",
+      "trialCaptchaHint": "Before granting a free trial, the bot asks to pass a robot check",
       "trialCaptchaMode": "When to ask",
       "channelUrlInvalid": "A t.me, telegram.me or telegram.dog link.",
       "channelIdInvalid": "Digits only, a minus in front allowed.",
-      "channelHint": "The bot serves customers only while they’re subscribed to the channel",
+      "channelHint": "The bot asks to subscribe to the channel and opens the menu only after subscribing",
       "channelUrlPlaceholder": "E.g. https://t.me/channel"
     },
     "email": {
@@ -2112,10 +2112,9 @@
       "revokeTitle": "Disable review access?",
       "revokeMessage": "The login and password will stop working and the reviewer’s active sessions will be ended.",
       "revokeAction": "Disable",
-      "issueAction": "Issue",
       "status": {
-        "issued": "Issued",
-        "notIssued": "Not issued"
+        "enabled": "Enabled",
+        "disabled": "Disabled"
       }
     },
     "cabinetAuth": {
@@ -2991,11 +2990,11 @@
   },
   "blacklist": {
     "subscriptions": {
-      "label": "Subscriptions",
+      "label": "Subscriptions on block",
       "hints": {
-        "NONE": "Newly blocked customers keep their subscriptions",
-        "DISABLE": "Newly blocked customers' subscriptions are disabled and stay off after unblocking",
-        "DELETE": "Newly blocked customers' subscriptions are deleted along with their panel users"
+        "NONE": "When a customer is added to the blacklist, their subscriptions keep working",
+        "DISABLE": "When a customer is added to the blacklist, their subscriptions are disabled. Unblocking does not turn them back on",
+        "DELETE": "When a customer is added to the blacklist, their subscriptions are deleted along with the user in the panel"
       },
       "NONE": "Keep",
       "DISABLE": "Disable",
