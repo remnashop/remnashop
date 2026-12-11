@@ -172,6 +172,10 @@ class SettingsRepository:
         row.channel_id = data.channel_id
         row.channel_url = data.channel_url
         row.trial_channel_guard = data.trial_channel_guard
+        if data.trial_captcha_enabled is not None:
+            row.trial_captcha_enabled = data.trial_captcha_enabled
+        if data.trial_captcha_mode is not None:
+            row.trial_captcha_mode = data.trial_captcha_mode
         row.revoke_trial_on_channel_leave = data.revoke_trial_on_channel_leave
         row.revoke_trial_on_bot_block = data.revoke_trial_on_bot_block
 

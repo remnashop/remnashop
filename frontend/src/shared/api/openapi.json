@@ -3020,6 +3020,13 @@
             "title": "Revoke Trial On Channel Leave",
             "type": "boolean"
           },
+          "trial_captcha_enabled": {
+            "title": "Trial Captcha Enabled",
+            "type": "boolean"
+          },
+          "trial_captcha_mode": {
+            "$ref": "#/components/schemas/CaptchaMode"
+          },
           "trial_channel_guard": {
             "title": "Trial Channel Guard",
             "type": "boolean"
@@ -3030,6 +3037,8 @@
           "channel_id",
           "channel_url",
           "trial_channel_guard",
+          "trial_captcha_enabled",
+          "trial_captcha_mode",
           "revoke_trial_on_channel_leave",
           "revoke_trial_on_bot_block"
         ],
@@ -21545,6 +21554,27 @@
             "default": false,
             "title": "Revoke Trial On Channel Leave",
             "type": "boolean"
+          },
+          "trial_captcha_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Captcha Enabled"
+          },
+          "trial_captcha_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptchaMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "trial_channel_guard": {
             "default": false,

@@ -1,14 +1,16 @@
 from decimal import Decimal
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
+from redis.asyncio import Redis
 from remnapy import RemnawaveSDK
 from sqlalchemy import select
 
 from app.core.config import AppConfig
 from app.core.db.models import EventOutboxEntry
 from app.core.db.uow import UnitOfWork
-from app.core.enums import PlanType
+from app.core.enums import CaptchaMode, PlanType
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import ValidationError
 from app.core.ports import EventPublisher
@@ -27,6 +29,7 @@ from app.modules.subscriptions.dto import ActivateTrialDto
 from app.modules.subscriptions.idempotency_repository import PurchaseIdempotencyRepository
 from app.modules.subscriptions.lifecycle import SubscriptionLifecycleService
 from app.modules.subscriptions.repository import SubscriptionRepository
+from app.modules.subscriptions.trial_captcha import TrialCaptcha
 from app.modules.subscriptions.usecases import (
     ActivateTrialSubscriptionUseCase,
     PurchaseSubscriptionUseCase,
@@ -66,6 +69,7 @@ async def test_activates_a_trial_and_spends_the_flag(
     remnawave_sdk: RemnawaveSDK,
     uow: UnitOfWork,
     event_publisher: EventPublisher,
+    redis: Redis,
 ) -> None:
     await _create_trial_plan(plan_repository)
     actor = await user_repository.create(CreateUserDto(name="trial-activator"))
@@ -93,8 +97,29 @@ async def test_activates_a_trial_and_spends_the_flag(
         make_eligibility(subscription_repository.session),
         purchase_use_case,
         uow,
+        TrialCaptcha(redis),
     )
 
+    async with uow:
+        await settings_repository.update_bot_requirements(
+            UpdateBotRequirementsDto(
+                channel_required=False,
+                channel_id=None,
+                channel_url=None,
+                trial_channel_guard=False,
+                trial_captcha_enabled=True,
+                trial_captcha_mode=CaptchaMode.ALWAYS,
+            )
+        )
+    with pytest.raises(ValidationError) as error:
+        await use_case(actor, ActivateTrialDto())
+    assert error.value.code == ErrorCode.CAPTCHA_FAILED
+    reloaded = await user_repository.find_by_id(actor.id)
+    assert reloaded is not None and reloaded.is_trial_available
+    assert not await subscription_repository.get_active_by_user(actor.id)
+    challenge = await TrialCaptcha(redis).challenge(actor.id)
+    assert challenge is not None
+    await TrialCaptcha(redis).answer(actor.id, challenge.nonce, challenge.answer)
     subscription = await use_case(actor, ActivateTrialDto())
 
     assert subscription.is_trial is True
@@ -146,6 +171,7 @@ async def test_rejects_when_the_flag_is_already_spent(
         make_eligibility(subscription_repository.session),
         purchase_use_case,
         uow,
+        AsyncMock(spec=TrialCaptcha),
     )
 
     with pytest.raises(ValidationError):
@@ -189,6 +215,7 @@ async def test_a_second_activation_with_a_stale_actor_is_rejected(
         make_eligibility(subscription_repository.session),
         purchase_use_case,
         uow,
+        AsyncMock(spec=TrialCaptcha),
     )
     first = await use_case(actor, ActivateTrialDto())
 
@@ -240,6 +267,7 @@ async def test_a_failed_activation_gives_the_trial_back(
         make_eligibility(subscription_repository.session),
         purchase_use_case,
         uow,
+        AsyncMock(spec=TrialCaptcha),
     )
 
     with pytest.raises(RuntimeError):
@@ -283,6 +311,7 @@ async def test_a_paid_trial_is_not_activated_for_free(
         make_eligibility(subscription_repository.session),
         purchase_use_case,
         uow,
+        AsyncMock(spec=TrialCaptcha),
     )
 
     with pytest.raises(ValidationError) as error:
@@ -351,6 +380,7 @@ async def test_mini_app_trial_needs_the_guarded_channel(
             recurring_closer=make_recurring_lifecycle(subscription_repository.session),
         ),
         uow,
+        AsyncMock(spec=TrialCaptcha),
     )
 
     if granted:

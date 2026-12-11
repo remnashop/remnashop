@@ -68,6 +68,13 @@ from app.modules.subscriptions.repository import SubscriptionRepository
 from app.modules.subscriptions.rollback import PurchaseRollbackService
 from app.modules.subscriptions.stats_repository import SubscriptionStatsRepository
 from app.modules.subscriptions.traffic_reset import next_traffic_reset
+from app.modules.subscriptions.trial_captcha import (
+    CHALLENGE_TTL_S,
+    POOL,
+    CaptchaResult,
+    TrialCaptcha,
+    TrialChallenge,
+)
 from app.modules.subscriptions.unlimited import is_unlimited_expiry
 from app.modules.subscriptions.usage import PanelTrafficUsage, traffic_spent_for_good
 from app.modules.subscriptions.usecases import (
@@ -88,12 +95,15 @@ from app.modules.subscriptions.usecases import (
 )
 
 __all__ = [
+    "CHALLENGE_TTL_S",
     "IDEMPOTENCY_KEY_RETENTION_DAYS",
+    "POOL",
     "ActivateTrialDto",
     "ActivateTrialSubscriptionUseCase",
     "AddOnEntitlementDto",
     "AdminDeleteDeviceDto",
     "ApplyChannelMembershipUseCase",
+    "CaptchaResult",
     "CatalogDurationDto",
     "CatalogPlanDto",
     "ChangeCreditCalculator",
@@ -156,6 +166,8 @@ __all__ = [
     "SubscriptionTrafficLimitedEvent",
     "SubscriptionTrafficThresholdEvent",
     "TorrentBlockerReportEvent",
+    "TrialCaptcha",
+    "TrialChallenge",
     "can_renew",
     "current_plan_snapshots",
     "get_manageable_subscription",

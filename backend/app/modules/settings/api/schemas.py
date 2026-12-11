@@ -408,6 +408,8 @@ class BotRequirementsResponse(ResponseModel):
     channel_id: Optional[int]
     channel_url: Optional[str]
     trial_channel_guard: bool
+    trial_captcha_enabled: bool
+    trial_captcha_mode: CaptchaMode
     revoke_trial_on_channel_leave: bool
     revoke_trial_on_bot_block: bool
 
@@ -417,6 +419,8 @@ class UpdateBotRequirementsRequest(BaseModel):
     channel_id: Optional[int] = Field(default=None, ge=-INT64_MAX - 1, le=INT64_MAX)
     channel_url: Optional[HttpUrl] = None
     trial_channel_guard: bool = False
+    trial_captcha_enabled: Optional[bool] = None
+    trial_captcha_mode: Optional[CaptchaMode] = None
     revoke_trial_on_channel_leave: bool = False
     revoke_trial_on_bot_block: bool = False
 

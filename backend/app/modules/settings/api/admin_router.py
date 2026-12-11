@@ -190,6 +190,8 @@ async def update_bot_requirements(
             channel_id=payload.channel_id,
             channel_url=str(payload.channel_url) if payload.channel_url else None,
             trial_channel_guard=payload.trial_channel_guard,
+            trial_captcha_enabled=payload.trial_captcha_enabled,
+            trial_captcha_mode=payload.trial_captcha_mode,
             revoke_trial_on_channel_leave=payload.revoke_trial_on_channel_leave,
             revoke_trial_on_bot_block=payload.revoke_trial_on_bot_block,
         ),

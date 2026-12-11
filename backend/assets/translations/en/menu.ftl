@@ -777,3 +777,15 @@ frg-subscription-recurring-next-check = Next payment check: { $when }.
 frg-purchase-recurring-preserved = A one-time payment does not cancel auto-renewal you turned on earlier. You can turn it off on the subscription card.
 
 frg-purchase-recurring-plan-change = Changing the plan turns off auto-renewal of the previous subscription. The new plan needs separate consent.
+
+msg-trial-captcha =
+    Confirm you are not a robot. Tap the emoji from the picture — it is the largest one.
+    Attempts left: { $attempts }.
+msg-trial-captcha-cooldown = Too many wrong answers. Try to get the trial again in an hour.
+msg-trial-captcha-unavailable = The check is temporarily unavailable. Try again later.
+ntf-trial-captcha =
+    .wrong = Wrong. Here is a new picture.
+    .stale = This picture has expired. Choose from the new one.
+    .cooldown = Wrong. Try again in an hour.
+    .passed = Check passed. Confirm the order again.
+    .unavailable = The check is temporarily unavailable. Try again later.
