@@ -185,8 +185,11 @@ msg-subscriptions-connect =
     </blockquote>
 msg-subscription-card =
     { $is_trial ->
-        [1] <b>🎁 Trial subscription · { $plan_name }</b>
-       *[0] <b>💳 Subscription · { $plan_name }</b>
+        [1] <b>🎁 Trial subscription</b>
+       *[0] <b>{ $has_plan_icon ->
+            [1] { $plan_icon }
+           *[0] 💳
+        } Subscription: { $plan_label }</b>
     }
     <blockquote>
     • <b>Status</b>: { $status ->

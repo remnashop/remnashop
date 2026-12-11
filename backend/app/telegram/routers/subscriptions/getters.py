@@ -37,6 +37,7 @@ from app.telegram.dialogs.rendering import (
     ButtonLabel,
     TrustedHtml,
     label_with_icon,
+    plan_icon,
     plan_title,
     render_dialog_buttons,
     render_window_text,
@@ -356,6 +357,17 @@ async def subscription_card_getter(
                 subscription.plan_snapshot.display_name(user.language),
                 subscription.plan_snapshot.icon_emoji_id,
                 subscription.plan_snapshot.icon_emoji_fallback,
+            ),
+            plan_icon=plan_icon(
+                subscription.plan_snapshot.icon_emoji_id,
+                subscription.plan_snapshot.icon_emoji_fallback,
+            ),
+            plan_label=subscription.plan_snapshot.display_name(user.language),
+            has_plan_icon=int(
+                bool(
+                    subscription.plan_snapshot.icon_emoji_id
+                    or subscription.plan_snapshot.icon_emoji_fallback
+                )
             ),
             status=subscription.customer_status.value,
             is_trial=int(subscription.is_trial),
