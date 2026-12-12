@@ -23,11 +23,11 @@ class DeleteAdLinkUseCase(UseCase[int, None]):
 
     async def _execute(self, actor: Actor, data: int) -> None:
         async with self._uow:
-            await self._ad_link_repository.get_by_id_for_update(data)
-            if await self._ad_link_repository.count_attributions(data) > 0:
+            ad_link = await self._ad_link_repository.get_by_id_for_update(data)
+            # a live campaign's stats are lost only after it was paused on purpose
+            if ad_link.is_active and await self._ad_link_repository.count_attributions(data) > 0:
                 raise ConflictError(
-                    f"AdLink '{data}' has attributions and cannot be deleted -- "
-                    "deactivate it instead",
+                    f"AdLink '{data}' has attributions and is active -- deactivate it first",
                     code=ErrorCode.AD_LINK_HAS_ATTRIBUTIONS,
                 )
             await self._ad_link_repository.delete(data)

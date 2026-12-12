@@ -703,6 +703,7 @@ export function ConnectGuideSettingsPage() {
         }))}
         placeholder={t("connectGuide.pickGuide")}
         icon={BookOpen}
+        size="compact"
         disabled={isDisabled}
         glassPopover
       />
@@ -801,7 +802,7 @@ export function ConnectGuideSettingsPage() {
           aside={
             <>
               {guidePicker(saved.id, (id) => leaveDraft(() => void handleOpen(id)), isSaving)}
-              <ActionMenu items={menuItems} />
+              <ActionMenu items={menuItems} header />
               <input
                 ref={fileInputRef}
                 type="file"

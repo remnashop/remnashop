@@ -19,6 +19,7 @@ from app.modules.users.events import (
     TelegramUserRegisteredEvent,
     UserDeletedEvent,
 )
+from app.modules.users.last_seen import last_seen_is_stale
 from app.modules.users.listing import detail_roles
 from app.modules.users.ports import (
     OAuthIdentityLookup,
@@ -89,6 +90,7 @@ __all__ = [
     "generate_referral_code",
     "get_users_providers",
     "get_visible_target",
+    "last_seen_is_stale",
     "mark_bot_blocked",
     "to_current_user_response",
     "unsubscribe_token",

@@ -162,7 +162,16 @@ function PanelSyncBody({ subscription, onApplied }: Omit<PanelSyncDialogProps, "
 }
 
 /** The fields that differ: Remnashop's value beside Remnawave's, squads marked by where they are. */
-function PanelDiffTable({ diff, replacements }: { diff: SubscriptionPanelDiff; replacements: ReactNode }) {
+export function PanelDiffTable({
+  diff,
+  replacements,
+  summary = true,
+}: {
+  diff: SubscriptionPanelDiff;
+  replacements: ReactNode;
+  /** the "differs in N fields" line above the table; off where the row already says it */
+  summary?: boolean;
+}) {
   const { t, i18n } = useTranslation();
   // a squad the panel doesn't name is shown whole, so it can be looked up
   const squadName = useSquadName((uuid) => uuid);
@@ -255,7 +264,9 @@ function PanelDiffTable({ diff, replacements }: { diff: SubscriptionPanelDiff; r
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm leading-relaxed text-foreground/80">{t("subscriptions.panelSync.differs", { count: diff.fields.length })}</p>
+      {summary && (
+        <p className="text-sm leading-relaxed text-foreground/80">{t("subscriptions.panelSync.differs", { count: diff.fields.length })}</p>
+      )}
       <div className={GLASS_PLATE_CLASS}>
         <div className="grid grid-cols-[96px_minmax(0,1fr)_minmax(0,1fr)] gap-x-3 px-3 pt-3">
           <span />

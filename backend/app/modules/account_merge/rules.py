@@ -148,6 +148,13 @@ def merged_user_fields(
     login = winner(MergeConflictKey.LOGIN)
     personal = winner(MergeConflictKey.PERSONAL_DISCOUNT)
     purchase = winner(MergeConflictKey.PURCHASE_DISCOUNT)
+    # the later activity of the two
+    seen = (
+        source
+        if source.last_seen_at is not None
+        and (target.last_seen_at is None or source.last_seen_at > target.last_seen_at)
+        else target
+    )
     return MergedUserDto(
         telegram_id=telegram.telegram_id,
         username=telegram.username,
@@ -171,6 +178,8 @@ def merged_user_fields(
         notification_channels=staff.notification_channels,
         notifications_seen_at=staff.notifications_seen_at,
         notifications_cleared_at=staff.notifications_cleared_at,
+        last_seen_at=seen.last_seen_at,
+        last_seen_channel=seen.last_seen_channel,
         points=source.points + target.points,
         bonus_days=source.bonus_days + target.bonus_days,
         # a spent trial stays spent

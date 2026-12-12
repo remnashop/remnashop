@@ -686,3 +686,39 @@ async def test_render_keyboard_opens_the_chat_picker_for_an_inline_action() -> N
         assert keyboard[0][0].callback_data is None
     finally:
         catalog._reset_for_tests()
+
+
+@pytest.mark.parametrize(
+    ("url", "rendered"), [("https://t.me/shop_bot?start=ref_x", True), ("", False)]
+)
+async def test_render_keyboard_copies_the_value_of_a_copy_action(url: str, rendered: bool) -> None:
+    catalog._reset_for_tests()
+    try:
+        catalog.register_copy_action("copy_referral_url", "referral_url")
+        widget = ConfigKeyboard(window_key="referrals.main")
+        data = {
+            "referral_url": url,
+            "buttons": [
+                [
+                    {
+                        "id": 1,
+                        "text": "Copy",
+                        "style": None,
+                        "icon_custom_emoji_id": None,
+                        "link_type": ButtonLinkType.ACTION,
+                        "action_key": "copy_referral_url",
+                        "target_window_key": None,
+                        "url_value": None,
+                    }
+                ]
+            ],
+        }
+        keyboard = await widget._render_keyboard(data, MagicMock())
+        if rendered:
+            assert keyboard[0][0].copy_text.text == url
+            assert keyboard[0][0].callback_data is None
+        else:
+            # Telegram refuses the whole keyboard over an empty copy_text
+            assert keyboard == []
+    finally:
+        catalog._reset_for_tests()

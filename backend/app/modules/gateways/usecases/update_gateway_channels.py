@@ -2,11 +2,17 @@ from loguru import logger
 
 from app.core.actor import Actor
 from app.core.db.uow import UnitOfWork
+from app.core.error_codes import ErrorCode
 from app.core.events import changed_fields
+from app.core.exceptions import ValidationError
 from app.core.ports import EventPublisher
 from app.core.security.permissions import Permission
 from app.core.usecase import UseCase
-from app.modules.gateways.dto import PaymentGatewayDto, UpdateGatewayChannelsDto
+from app.modules.gateways.dto import (
+    PaymentGatewayDto,
+    UpdateGatewayChannelsDto,
+    cabinet_allowed,
+)
 from app.modules.gateways.events import GatewayChangedEvent
 from app.modules.gateways.repository import GatewayRepository
 
@@ -25,6 +31,11 @@ class UpdateGatewayChannelsUseCase(UseCase[UpdateGatewayChannelsDto, PaymentGate
         self._uow = uow
 
     async def _execute(self, actor: Actor, data: UpdateGatewayChannelsDto) -> PaymentGatewayDto:
+        if data.cabinet_enabled and not cabinet_allowed(data.type):
+            raise ValidationError(
+                f"Gateway '{data.type.value}' can't be offered in the web cabinet",
+                code=ErrorCode.GATEWAY_CABINET_UNSUPPORTED,
+            )
         async with self._uow:
             before = await self._gateway_repository.get_by_type(data.type)
             gateway = await self._gateway_repository.set_channels(

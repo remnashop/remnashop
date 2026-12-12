@@ -8,7 +8,6 @@ import {
   Info,
   ListOrdered,
   Percent,
-  Power,
   Repeat,
   Share2,
 } from "lucide-react";
@@ -40,9 +39,8 @@ import { ErrorState } from "@shared/ui/glass/EmptyState";
 import { Field } from "@shared/ui/glass/Field";
 import { IconCircle } from "@shared/ui/glass/IconCircle";
 import { Input } from "@shared/ui/glass/Input";
-import { Row } from "@shared/ui/glass/Row";
-import { Section, SectionRows } from "@shared/ui/glass/Section";
-import { StatusPill } from "@shared/ui/glass/StatusPill";
+import { Section } from "@shared/ui/glass/Section";
+import { StatusSwitch } from "@shared/ui/glass/StatusSwitch";
 import { Switch } from "@shared/ui/glass/Switch";
 import { PillTabs } from "@shared/ui/PillTabs";
 import { Pressable } from "@shared/ui/Pressable";
@@ -270,13 +268,22 @@ export function ReferralSettingsPage() {
       <Section
         stretched
         icon={Share2}
-        title={t("referrals.settings.programTitle")}
+        title={
+          <>
+            {t("referrals.settings.programTitle")}
+            <FieldHint text={t("referrals.settings.enabledHint")} />
+          </>
+        }
         description={t("referrals.settings.programDescription")}
         aside={
           saved !== null && (
-            <StatusPill tone={saved.enabled ? "success" : "warning"}>
-              {saved.enabled ? t("referrals.settings.status.enabled") : t("referrals.settings.status.disabled")}
-            </StatusPill>
+            <StatusSwitch
+              checked={enabled}
+              onChange={setEnabled}
+              saved={saved.enabled}
+              disabled={isLocked}
+              label={saved.enabled ? t("referrals.settings.status.enabled") : t("referrals.settings.status.disabled")}
+            />
           )
         }
         footer={
@@ -292,13 +299,7 @@ export function ReferralSettingsPage() {
           )
         }
       >
-        <SectionRows>
-          <Row icon={Power} label={t("referrals.settings.enabledLabel")} hint={t("referrals.settings.enabledHint")}>
-            <Switch checked={enabled} onChange={setEnabled} disabled={isLocked} />
-          </Row>
-        </SectionRows>
-
-        <div className="mt-2 flex flex-1 flex-col gap-3">
+        <div className="mt-4 flex flex-1 flex-col gap-3">
           <div className={`flex flex-1 flex-col gap-3 transition-opacity ${dimmed}`}>
             <div className={INNER_CARD_CLASS}>
               <OptionGroup

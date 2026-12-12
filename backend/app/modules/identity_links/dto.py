@@ -107,6 +107,32 @@ class TelegramLinkSignInDto:
 
 
 @dataclass(frozen=True, kw_only=True)
+class RequestTelegramLinkDto:
+    # the bot asks to confirm and this tab polls; without it, the old /link/bot button
+    confirm_in_bot: bool = False
+
+
+@dataclass(frozen=True, kw_only=True)
+class TelegramLinkRequestDto:
+    """What the bot shows before the Telegram account confirms a link."""
+
+    user_id: int
+    account: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class CheckTelegramLinkDto:
+    token: str
+    client_ip: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class TelegramLinkCheckDto:
+    # None while the bot hasn't been answered
+    result: Optional[LinkResultDto] = None
+
+
+@dataclass(frozen=True, kw_only=True)
 class OAuthLinkCallbackDto:
     provider: OAuthProvider
     code: str

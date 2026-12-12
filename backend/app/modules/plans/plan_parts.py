@@ -1,9 +1,15 @@
+from typing import Final
+
 from app.core.actor import Actor
+from app.core.events import changed_fields
 from app.core.ports import EventPublisher
 from app.core.security.permissions import Permission, PermissionPolicy
 from app.modules.plans.dto import PlanDto, PlanPartsDto
 from app.modules.plans.events import PlanChangedEvent
 from app.modules.plans.repository import PlanRepository
+
+_SQUAD_FIELDS: Final[tuple[str, ...]] = ("internal_squads", "external_squad")
+_ACCESS_FIELDS: Final[tuple[str, ...]] = ("availability", "allowed_telegram_ids", "allowed_emails")
 
 
 def require_part_permissions(actor: Actor, parts: PlanPartsDto) -> None:
@@ -29,13 +35,23 @@ async def save_parts(
             PlanChangedEvent(actor=actor, action="durations", plan_id=plan.id)
         )
     if parts.squads is not None:
-        plan = await repository.update_squads(plan.id, parts.squads)
+        before, plan = plan, await repository.update_squads(plan.id, parts.squads)
         await event_publisher.publish(
-            PlanChangedEvent(actor=actor, action="squads", plan_id=plan.id)
+            PlanChangedEvent(
+                actor=actor,
+                action="squads",
+                plan_id=plan.id,
+                changed_fields=changed_fields(before, plan, _SQUAD_FIELDS),
+            )
         )
     if parts.access is not None:
-        plan = await repository.update_access(plan.id, parts.access)
+        before, plan = plan, await repository.update_access(plan.id, parts.access)
         await event_publisher.publish(
-            PlanChangedEvent(actor=actor, action="access", plan_id=plan.id)
+            PlanChangedEvent(
+                actor=actor,
+                action="access",
+                plan_id=plan.id,
+                changed_fields=changed_fields(before, plan, _ACCESS_FIELDS),
+            )
         )
     return plan

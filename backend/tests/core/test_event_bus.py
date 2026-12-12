@@ -19,6 +19,7 @@ from app.modules.auth.events import (
     SessionTheftDetectedEvent,
     UserSessionRevokedByAdminEvent,
 )
+from app.modules.blacklist.events import BlacklistReconciledEvent
 from app.modules.cabinet_auth.events import CabinetNewDeviceSignInEvent
 from app.modules.customer_notifications.tasks import (
     notify_customer_task,
@@ -67,6 +68,7 @@ from app.modules.subscriptions.events import (
     SubscriptionTrafficThresholdEvent,
     TorrentBlockerReportEvent,
 )
+from app.modules.subscriptions.tasks import apply_blacklist_subscription_action_task
 from app.modules.transactions.events import (
     PaidOrderNotFulfilledEvent,
     TransactionCanceledEvent,
@@ -182,6 +184,7 @@ _REGISTERED_EVENTS: dict[str, BaseEvent] = {
         InviteeRewardIssuedEvent(user=_USER, reward_type=ReferralRewardType.EXTRA_DAYS, amount=7),
         ReferralAttachedEvent(user=_USER, referrer_id=2, rewarded=True),
         AccessSettingsChangedEvent(actor=_USER, payments_reenabled=True),
+        BlacklistReconciledEvent(blocked_user_ids=[1]),
         AccountsMergedEvent(actor=_USER, target=_TARGET, source=_USER, choices={"name": "target"}),
         PromocodeDiscountExpiringEvent(
             user=_USER, promocode_id=1, code="SALE", percent=10, hours=24
@@ -327,6 +330,7 @@ async def test_registered_handler_reads_its_real_payload_shape(
     monkeypatch.setattr(attach_referral_on_registration_task, "kiq", _noop_kiq)
     monkeypatch.setattr(record_ad_link_attribution_task, "kiq", _noop_kiq)
     monkeypatch.setattr(notify_payment_waitlist_task, "kiq", _noop_kiq)
+    monkeypatch.setattr(apply_blacklist_subscription_action_task, "kiq", _noop_kiq)
 
     bus = EventBus()
     register_all_subscribers(bus)

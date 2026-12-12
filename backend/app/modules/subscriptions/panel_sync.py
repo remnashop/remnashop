@@ -85,9 +85,14 @@ async def panel_users(sdk: RemnawaveSDK) -> AsyncIterator[UserResponseDto]:
         cursor = int(page.next_cursor)
 
 
+def is_recent_panel_user(user: UserResponseDto, now: datetime) -> bool:
+    """Young enough to be a purchase whose row hasn't committed yet."""
+    return user.created_at >= now - _ORPHAN_MIN_AGE
+
+
 def is_orphan(user: UserResponseDto, linked_ids: set[int], now: datetime) -> bool:
     """A panel user no subscription stands for, old enough not to be mid-purchase."""
-    return user.id not in linked_ids and user.created_at < now - _ORPHAN_MIN_AGE
+    return user.id not in linked_ids and not is_recent_panel_user(user, now)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -144,33 +149,39 @@ async def match_shop_user(
     return next(iter(matched.values()))
 
 
+def import_snapshot(user: UserResponseDto, plans: Sequence[PlanDto]) -> PlanSnapshot:
+    """The plan an imported panel user lands on: the one plan sharing its tag,
+    otherwise a snapshot naming no plan."""
+    config = panel_config(user)
+    tagged = [plan for plan in plans if config.tag and plan.tag == config.tag]
+    if len(tagged) == 1:
+        # renewable as that plan; the limits stay the panel's
+        return PlanSnapshot.from_plan(
+            tagged[0], price_paid=ZERO_AMOUNT, currency=Currency.USD, duration_days=0
+        )
+    return PlanSnapshot(
+        plan_id=_IMPORTED_PLAN_ID,
+        public_code=_IMPORTED_PLAN_CODE,
+        name=_IMPORTED_PLAN_NAME,
+        price_paid=ZERO_AMOUNT,
+        currency=Currency.USD,
+        duration_days=0,
+        traffic_limit=config.traffic_limit,
+        device_limit=config.device_limit,
+        traffic_limit_strategy=config.traffic_limit_strategy,
+        is_trial=False,
+        internal_squads=config.internal_squads,
+        external_squad=config.external_squad,
+        tag=config.tag,
+    )
+
+
 def imported_row(
     user: UserResponseDto, owner: UserDto, plans: Sequence[PlanDto]
 ) -> CreateSubscriptionDto:
     """A subscription row for a panel user the shop has no row for."""
     config = panel_config(user)
-    tagged = [plan for plan in plans if config.tag and plan.tag == config.tag]
-    if len(tagged) == 1:
-        # renewable as that plan; the limits stay the panel's
-        snapshot = PlanSnapshot.from_plan(
-            tagged[0], price_paid=ZERO_AMOUNT, currency=Currency.USD, duration_days=0
-        )
-    else:
-        snapshot = PlanSnapshot(
-            plan_id=_IMPORTED_PLAN_ID,
-            public_code=_IMPORTED_PLAN_CODE,
-            name=_IMPORTED_PLAN_NAME,
-            price_paid=ZERO_AMOUNT,
-            currency=Currency.USD,
-            duration_days=0,
-            traffic_limit=config.traffic_limit,
-            device_limit=config.device_limit,
-            traffic_limit_strategy=config.traffic_limit_strategy,
-            is_trial=False,
-            internal_squads=config.internal_squads,
-            external_squad=config.external_squad,
-            tag=config.tag,
-        )
+    snapshot = import_snapshot(user, plans)
     return CreateSubscriptionDto(
         user_id=owner.id,
         remnawave_user_id=user.id,

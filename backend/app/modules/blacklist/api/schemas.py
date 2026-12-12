@@ -4,6 +4,7 @@ from typing import Optional
 from pydantic import BaseModel
 
 from app.core.dto import ResponseModel
+from app.core.enums import BlacklistSubscriptionAction
 
 
 class BlacklistResponse(ResponseModel):
@@ -33,3 +34,11 @@ class UpdateSourceRequest(BaseModel):
 class BlacklistSourceListResponse(ResponseModel):
     items: list[BlacklistSourceResponse]
     total: int
+
+
+class BlacklistSettingsResponse(ResponseModel):
+    subscription_action: BlacklistSubscriptionAction
+
+
+class UpdateBlacklistSettingsRequest(BaseModel):
+    subscription_action: BlacklistSubscriptionAction

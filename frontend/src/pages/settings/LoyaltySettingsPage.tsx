@@ -1,4 +1,4 @@
-import { BadgePercent, CalendarClock, CalendarDays, Plus, Power, Trash2 } from "lucide-react";
+import { BadgePercent, CalendarClock, CalendarDays, Plus, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -25,8 +25,7 @@ import { IconCircle } from "@shared/ui/glass/IconCircle";
 import { Input } from "@shared/ui/glass/Input";
 import { Row } from "@shared/ui/glass/Row";
 import { Section, SectionRows } from "@shared/ui/glass/Section";
-import { StatusPill } from "@shared/ui/glass/StatusPill";
-import { Switch } from "@shared/ui/glass/Switch";
+import { StatusSwitch } from "@shared/ui/glass/StatusSwitch";
 import { IconButton } from "@shared/ui/IconButton";
 import { PillTabs } from "@shared/ui/PillTabs";
 import { SaveFooter } from "@shared/ui/SaveFooter";
@@ -213,9 +212,13 @@ export function LoyaltySettingsPage() {
           <>
             <LoyaltyGuideDialog />
             {saved !== null && (
-              <StatusPill tone={saved.enabled ? "success" : "warning"}>
-                {saved.enabled ? t("loyalty.settings.status.enabled") : t("loyalty.settings.status.disabled")}
-              </StatusPill>
+              <StatusSwitch
+                checked={enabled}
+                onChange={setEnabled}
+                saved={saved.enabled}
+                disabled={isLocked}
+                label={saved.enabled ? t("loyalty.settings.status.enabled") : t("loyalty.settings.status.disabled")}
+              />
             )}
           </>
         }
@@ -228,9 +231,6 @@ export function LoyaltySettingsPage() {
         }
       >
         <SectionRows>
-          <Row icon={Power} label={t("loyalty.settings.enabledLabel")}>
-            <Switch checked={enabled} onChange={setEnabled} disabled={isLocked} />
-          </Row>
           <div className={`transition-opacity ${enabled ? "" : "opacity-45"}`}>
             <Row icon={CalendarClock} label={t("loyalty.settings.sinceLabel")}>
               <div className={`w-52 ${areSettingsLocked ? "pointer-events-none" : ""}`}>

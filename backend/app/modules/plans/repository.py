@@ -167,6 +167,7 @@ class PlanRepository:
             discount_percent=row.discount_percent,
             discount_starts_at=row.discount_starts_at,
             discount_ends_at=row.discount_ends_at,
+            discount_purchase_limit=row.discount_purchase_limit,
             durations=durations,
             translations=translations,
             created_at=row.created_at,
@@ -442,6 +443,7 @@ class PlanRepository:
         row.discount_percent = data.discount_percent
         row.discount_starts_at = data.discount_starts_at
         row.discount_ends_at = data.discount_ends_at
+        row.discount_purchase_limit = data.discount_purchase_limit
 
         await self.session.flush()
         await self.session.refresh(row)

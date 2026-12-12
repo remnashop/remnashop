@@ -129,6 +129,7 @@ class PromocodeAvailability(UpperStrEnum):
     EXISTING = auto()
     INVITED = auto()
     ALLOWED = auto()
+    ONE_PURCHASE = auto()
 
 
 class CreditSegmentKind(UpperStrEnum):
@@ -214,9 +215,21 @@ class AccessMode(UpperStrEnum):
     RESTRICTED = auto()
 
 
+class BlacklistSubscriptionAction(UpperStrEnum):
+    NONE = auto()
+    DISABLE = auto()
+    DELETE = auto()
+
+
 class CaptchaProvider(UpperStrEnum):
     TURNSTILE = auto()
     HCAPTCHA = auto()
+
+
+class CaptchaMode(UpperStrEnum):
+    ALWAYS = auto()
+    # only while signups or trials surge across the bot and the cabinet
+    SURGE = auto()
 
 
 class SmtpSecurity(UpperStrEnum):

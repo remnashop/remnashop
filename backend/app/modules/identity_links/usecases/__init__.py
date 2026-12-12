@@ -1,4 +1,7 @@
+from app.modules.identity_links.usecases.answer_telegram_link import AnswerTelegramLinkUseCase
+from app.modules.identity_links.usecases.check_telegram_link import CheckTelegramLinkUseCase
 from app.modules.identity_links.usecases.confirm_merge import ConfirmMergeUseCase
+from app.modules.identity_links.usecases.describe_telegram_link import DescribeTelegramLinkUseCase
 from app.modules.identity_links.usecases.list_identities import ListIdentitiesUseCase
 from app.modules.identity_links.usecases.oauth_link_authorize import OAuthLinkAuthorizeUseCase
 from app.modules.identity_links.usecases.oauth_link_callback import OAuthLinkCallbackUseCase
@@ -9,7 +12,10 @@ from app.modules.identity_links.usecases.unlink_identity import UnlinkIdentityUs
 from app.modules.identity_links.usecases.verify_link_email_code import VerifyLinkEmailCodeUseCase
 
 __all__ = [
+    "AnswerTelegramLinkUseCase",
+    "CheckTelegramLinkUseCase",
     "ConfirmMergeUseCase",
+    "DescribeTelegramLinkUseCase",
     "ListIdentitiesUseCase",
     "OAuthLinkAuthorizeUseCase",
     "OAuthLinkCallbackUseCase",

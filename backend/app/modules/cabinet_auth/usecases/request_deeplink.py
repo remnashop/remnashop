@@ -19,7 +19,10 @@ class RequestDeeplinkUseCase:
         self._uow = uow
 
     async def execute(
-        self, codes: InviteCodesDto, link_user_id: Optional[int] = None
+        self,
+        codes: InviteCodesDto,
+        link_user_id: Optional[int] = None,
+        confirm_in_bot: bool = False,
     ) -> DeeplinkTicketDto:
         async with self._uow:
             cabinet = await self._settings_repository.get_cabinet_auth_settings()
@@ -43,9 +46,10 @@ class RequestDeeplinkUseCase:
         # sent to someone else can't sign them into the sender's account; a link
         # to an account is already tied to that account's session
         binding, binding_hash = (None, None) if link_user_id is not None else new_binding()
-        token = await self._store.create(codes, link_user_id, binding_hash)
+        token = await self._store.create(codes, link_user_id, binding_hash, confirm_in_bot)
         return DeeplinkTicketDto(
             bot_url=f"{T_ME}{username}?start={WEBAUTH_START_PREFIX}{token}",
+            token=token,
             expires_in=TTL_5M,
             binding=binding,
         )

@@ -15,7 +15,7 @@ from app.core.constants import (
     PANEL_TAG_PATTERN,
 )
 from app.core.dto import ResponseModel
-from app.core.enums import AccessMode, CaptchaProvider, SmtpSecurity
+from app.core.enums import AccessMode, CaptchaMode, CaptchaProvider, SmtpSecurity
 
 _COMMAND_PATTERN: Final[re.Pattern[str]] = re.compile(r"^[a-z0-9_]{1,32}$")
 # a Telegram username as typed: "name", "@name", "t.me/name" or "https://t.me/name";
@@ -260,6 +260,8 @@ class AppearanceResponse(ResponseModel):
     shader_base: Optional[str] = None
     shader_tones: Optional[list[Optional[str]]] = None
     shader_enabled: bool
+    snow_enabled: bool
+    snow_drifts_enabled: bool
     has_logo: bool
     has_favicon: bool
     has_app_icon: bool
@@ -274,6 +276,8 @@ class UpdateAppearanceRequest(BaseModel):
         Field(default=None, min_length=3, max_length=3)
     )
     shader_enabled: Optional[bool] = None
+    snow_enabled: Optional[bool] = None
+    snow_drifts_enabled: Optional[bool] = None
 
 
 class AccessSettingsResponse(ResponseModel):
@@ -368,6 +372,7 @@ class CabinetAuthSettingsResponse(ResponseModel):
     email_required: bool
     captcha_enabled: bool
     captcha_provider: CaptchaProvider
+    captcha_mode: CaptchaMode
     captcha_site_key: Optional[str]
     is_captcha_configured: bool
 
@@ -384,6 +389,7 @@ class UpdateCabinetAuthSettingsRequest(BaseModel):
     email_required: Optional[bool] = None
     captcha_enabled: Optional[bool] = None
     captcha_provider: Optional[CaptchaProvider] = None
+    captcha_mode: Optional[CaptchaMode] = None
     captcha_site_key: Optional[str] = Field(default=None, min_length=1, max_length=255)
     captcha_secret_key: Optional[str] = Field(default=None, min_length=1, max_length=255)
 
@@ -402,6 +408,10 @@ class BotRequirementsResponse(ResponseModel):
     channel_id: Optional[int]
     channel_url: Optional[str]
     trial_channel_guard: bool
+    trial_captcha_enabled: bool
+    trial_captcha_mode: CaptchaMode
+    revoke_trial_on_channel_leave: bool
+    revoke_trial_on_bot_block: bool
 
 
 class UpdateBotRequirementsRequest(BaseModel):
@@ -409,6 +419,10 @@ class UpdateBotRequirementsRequest(BaseModel):
     channel_id: Optional[int] = Field(default=None, ge=-INT64_MAX - 1, le=INT64_MAX)
     channel_url: Optional[HttpUrl] = None
     trial_channel_guard: bool = False
+    trial_captcha_enabled: Optional[bool] = None
+    trial_captcha_mode: Optional[CaptchaMode] = None
+    revoke_trial_on_channel_leave: bool = False
+    revoke_trial_on_bot_block: bool = False
 
     @field_validator("channel_id", mode="before")
     @classmethod

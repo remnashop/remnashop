@@ -1,4 +1,4 @@
-from typing import Final, Union
+from typing import Final, Optional, Union
 
 from dishka import FromDishka
 from dishka.integrations.fastapi import inject
@@ -32,19 +32,25 @@ from app.modules.identity_links.api.schemas import (
     LinkOAuthAuthorizeResponse,
     LinkOAuthCallbackRequest,
     LinkResultResponse,
+    LinkTelegramCheckRequest,
+    LinkTelegramCheckResponse,
+    LinkTelegramDeeplinkRequest,
     LinkTelegramSignInRequest,
     MergeRequest,
 )
 from app.modules.identity_links.dto import (
+    CheckTelegramLinkDto,
     ConfirmMergeDto,
     IdentityKind,
     OAuthLinkCallbackDto,
     RequestLinkEmailCodeDto,
+    RequestTelegramLinkDto,
     TelegramLinkSignInDto,
     UnlinkIdentityDto,
     VerifyLinkEmailCodeDto,
 )
 from app.modules.identity_links.usecases import (
+    CheckTelegramLinkUseCase,
     ConfirmMergeUseCase,
     ListIdentitiesUseCase,
     OAuthLinkAuthorizeUseCase,
@@ -178,13 +184,46 @@ async def verify_link_email_code(
 @inject
 async def request_telegram_link(
     use_case: FromDishka[RequestTelegramLinkUseCase],
+    body: Optional[LinkTelegramDeeplinkRequest] = None,
     user: UserDto = Depends(get_cabinet_customer),
 ) -> LinkDeeplinkResponse:
     try:
-        ticket = await use_case(user)
+        ticket = await use_case(
+            user,
+            RequestTelegramLinkDto(confirm_in_bot=body is not None and body.confirm_in_bot),
+        )
     except AppError as error:
         raise _as_input_error(error) from error
-    return LinkDeeplinkResponse(bot_url=ticket.bot_url, expires_in=ticket.expires_in)
+    return LinkDeeplinkResponse.model_validate(ticket, from_attributes=True)
+
+
+@router.post(
+    "/identities/telegram/actions/check",
+    response_model=LinkTelegramCheckResponse,
+    dependencies=[
+        Depends(rate_limit(key="cabinet_link_telegram_check", limit=60, window_seconds=TIME_1M))
+    ],
+    responses=error_responses(400, 403, 404, 409),
+)
+@inject
+async def check_telegram_link(
+    body: LinkTelegramCheckRequest,
+    request: Request,
+    use_case: FromDishka[CheckTelegramLinkUseCase],
+    user: UserDto = Depends(get_cabinet_customer),
+    guard: FailureLimit = Depends(
+        failure_rate_limit(key="cabinet_link_telegram_check_fail", limit=20, window_seconds=TIME_1M)
+    ),
+) -> LinkTelegramCheckResponse:
+    try:
+        result = await use_case(
+            user, CheckTelegramLinkDto(token=body.token, client_ip=resolve_client_ip(request))
+        )
+    except AppError as error:
+        if error.code in BOT_SIGNIN_FAILURES:
+            await guard.record_failure()
+        raise _as_input_error(error) from error
+    return LinkTelegramCheckResponse.model_validate(result, from_attributes=True)
 
 
 @router.post(

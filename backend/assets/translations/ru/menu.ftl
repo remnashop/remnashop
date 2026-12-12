@@ -185,8 +185,11 @@ msg-subscriptions-connect =
     </blockquote>
 msg-subscription-card =
     { $is_trial ->
-        [1] <b>🎁 Пробная подписка · { $plan_name }</b>
-       *[0] <b>💳 Подписка · { $plan_name }</b>
+        [1] <b>🎁 Пробная подписка</b>
+       *[0] <b>{ $has_plan_icon ->
+            [1] { $plan_icon }
+           *[0] 💳
+        } Подписка: { $plan_label }</b>
     }
     <blockquote>
     • <b>Статус</b>: { $status ->
@@ -512,6 +515,7 @@ ntf-recurring =
 msg-purchase-pay = Заказ создан. Нажмите кнопку ниже, чтобы оплатить.
 msg-purchase-link-choice = У вас уже есть подписка { $plan_name }. Продлить её или купить ещё одну?
 msg-purchase-new-choice = У вас уже есть оплаченная подписка. Вы уверены, что хотите купить ещё одну, а не продлить действующую?
+msg-purchase-renew-choice = У вас уже есть оплаченная подписка { $plan_name }. Продлить её или купить ещё одну?
 
 btn-purchase =
     .duration = { $period } — { $is_free ->
@@ -524,7 +528,13 @@ btn-purchase =
     .back-duration-icon = ⬅️
     .back-method = Изменить способ оплаты
     .back-method-icon = ⬅️
-    .method = { $gateway } — { $price } { $currency_symbol }
+    .method = { $gateway } — { $price } { $currency_symbol }{ $min_amount ->
+        [1] {" "}(минимальный платёж)
+       *[other] { $markup ->
+            [0] {""}
+           *[other] {" "}(+{ $markup }%)
+        }
+    }
     .pay = Оплатить
     .pay-icon = 💳
     .go-to-payment = Перейти к оплате
@@ -539,6 +549,10 @@ btn-purchase =
     .confirm-new-icon = ✅
     .cancel-new = Отмена
     .cancel-new-icon = ❌
+    .renew-instead = Продлить
+    .renew-instead-icon = 🔄
+    .buy-another = Купить ещё одну
+    .buy-another-icon = 💸
 
 msg-payment-result-success =
     <b>✅ Оплата прошла успешно!</b>
@@ -695,6 +709,7 @@ ntf-requirements =
     .channel-not-found = ⚠️ Пока не видим подписку. Подпишитесь и попробуйте ещё раз.
     .trial-paused = Вы отписались от канала, поэтому пробный период приостановлен. Подпишитесь снова, чтобы продолжить.
     .trial-resumed = Вы снова подписаны на канал — пробный период возобновлён.
+    .trial-revoked = Вы отписались от канала, поэтому пробный период отозван. Повторная подписка на канал его не восстановит.
 
 btn-requirements =
     .subscribe = Подписаться
@@ -713,11 +728,19 @@ btn-cabinet-login =
 
 ntf-cabinet-link =
     .link = Нажмите кнопку, чтобы привязать этот Telegram к аккаунту в веб-кабинете. Ссылка одноразовая и действует 5 минут.
+    .confirm = Нажмите кнопку, чтобы привязать этот Telegram к аккаунту { $account } в веб-кабинете. Если привязку запросили не вы, нажмите «Отмена». Запрос действует 5 минут.
+    .confirm-merge = Нажмите кнопку, чтобы привязать этот Telegram к аккаунту { $account } в веб-кабинете — ваш профиль в боте объединится с ним. Если привязку запросили не вы, нажмите «Отмена». Запрос действует 5 минут.
+    .confirmed = ✅ Готово. Вернитесь в веб-кабинет — привязка завершится там.
+    .declined = Привязка отменена.
     .expired = Ссылка для привязки устарела. Запросите новую в кабинете.
 
 btn-cabinet-link =
     .open = Привязать к кабинету
     .open-icon = 🔗
+    .confirm = Привязать
+    .confirm-icon = 🔗
+    .decline = Отмена
+    .decline-icon = ❌
 
 time-unit =
     .day = { $value ->
@@ -771,3 +794,15 @@ frg-subscription-recurring-next-check = Следующая проверка пл
 frg-purchase-recurring-preserved = Разовая оплата не отменяет ранее подключённое автопродление. Выключить его можно в карточке подписки.
 
 frg-purchase-recurring-plan-change = При смене тарифа автопродление прежней подписки отключается. Для нового тарифа нужно отдельное согласие.
+
+msg-trial-captcha =
+    Подтвердите, что вы не робот. Нажмите на эмодзи с картинки — он самый большой.
+    Осталось попыток: { $attempts }.
+msg-trial-captcha-cooldown = Слишком много неверных ответов. Попробуйте получить пробный период через час.
+msg-trial-captcha-unavailable = Проверка временно недоступна. Попробуйте позже.
+ntf-trial-captcha =
+    .wrong = Неверно. Вот новая картинка.
+    .stale = Эта картинка устарела. Выберите эмодзи на новой.
+    .cooldown = Неверно. Попробуйте через час.
+    .passed = Проверка пройдена. Подтвердите заказ ещё раз.
+    .unavailable = Проверка временно недоступна. Попробуйте позже.

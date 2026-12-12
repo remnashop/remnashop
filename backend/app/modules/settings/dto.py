@@ -14,7 +14,14 @@ from app.core.constants import (
     GRACE_DEFAULT_DURATION_DAYS,
 )
 from app.core.dto import BaseDto, TimestampMixin
-from app.core.enums import AccessMode, CaptchaProvider, OAuthProvider, SmtpSecurity, UpperStrEnum
+from app.core.enums import (
+    AccessMode,
+    CaptchaMode,
+    CaptchaProvider,
+    OAuthProvider,
+    SmtpSecurity,
+    UpperStrEnum,
+)
 from app.core.utils.time import time_zone
 
 
@@ -310,6 +317,8 @@ class AppearanceSettingsDto(BaseDto, TimestampMixin):
     shader_base: Optional[str] = None
     shader_tones: Optional[list[Optional[str]]] = None
     shader_enabled: bool = True
+    snow_enabled: bool = False
+    snow_drifts_enabled: bool = False
     has_logo: bool = False
     has_favicon: bool = False
     has_app_icon: bool = False
@@ -327,6 +336,8 @@ class UpdateAppearanceSettingsDto:
     shader_base: Optional[str] = None
     shader_tones: Optional[list[Optional[str]]] = None
     shader_enabled: Optional[bool] = None
+    snow_enabled: Optional[bool] = None
+    snow_drifts_enabled: Optional[bool] = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -468,6 +479,7 @@ class CabinetAuthSettingsDto(BaseDto, TimestampMixin):
     email_required: bool = False
     captcha_enabled: bool = False
     captcha_provider: CaptchaProvider = CaptchaProvider.TURNSTILE
+    captcha_mode: CaptchaMode = CaptchaMode.ALWAYS
     captcha_site_key: Optional[str] = None
     captcha_secret_key: Optional[SecretStr] = None
     review_login: Optional[str] = None
@@ -529,6 +541,7 @@ class UpdateCabinetAuthSettingsDto:
     email_required: Optional[bool] = None
     captcha_enabled: Optional[bool] = None
     captcha_provider: Optional[CaptchaProvider] = None
+    captcha_mode: Optional[CaptchaMode] = None
     captcha_site_key: Optional[str] = None
     captcha_secret_key: Optional[str] = None
 
@@ -538,6 +551,10 @@ class BotRequirementsDto(BaseDto, TimestampMixin):
     channel_id: Optional[int] = None
     channel_url: Optional[str] = None
     trial_channel_guard: bool = False
+    trial_captcha_enabled: bool = False
+    trial_captcha_mode: CaptchaMode = CaptchaMode.SURGE
+    revoke_trial_on_channel_leave: bool = False
+    revoke_trial_on_bot_block: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -547,6 +564,11 @@ class UpdateBotRequirementsDto:
     channel_id: Optional[int]
     channel_url: Optional[str]
     trial_channel_guard: bool
+    # None keeps the stored value: older dashboards don't send these
+    trial_captcha_enabled: Optional[bool] = None
+    trial_captcha_mode: Optional[CaptchaMode] = None
+    revoke_trial_on_channel_leave: bool = False
+    revoke_trial_on_bot_block: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)

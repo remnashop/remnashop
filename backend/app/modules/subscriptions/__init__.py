@@ -5,6 +5,7 @@ from app.modules.subscriptions.dto import (
     ActivateTrialDto,
     CatalogDurationDto,
     CatalogPlanDto,
+    ChannelMembershipAction,
     ChannelMembershipDto,
     DeleteDeviceDto,
     DeviceDto,
@@ -25,6 +26,8 @@ from app.modules.subscriptions.eligibility import (
     get_owned_target,
 )
 from app.modules.subscriptions.events import (
+    NodeConnectionLostEvent,
+    NodeConnectionRestoredEvent,
     PanelSyncDirection,
     SubscriptionAddOnGrantedEvent,
     SubscriptionChangedEvent,
@@ -57,6 +60,7 @@ from app.modules.subscriptions.ports import (
     OpenOrderCounter,
     OrderFailer,
     PaidOrderHold,
+    PlanDiscountUsage,
     RecurringPaymentCloser,
     ReferrerLookup,
 )
@@ -64,6 +68,13 @@ from app.modules.subscriptions.repository import SubscriptionRepository
 from app.modules.subscriptions.rollback import PurchaseRollbackService
 from app.modules.subscriptions.stats_repository import SubscriptionStatsRepository
 from app.modules.subscriptions.traffic_reset import next_traffic_reset
+from app.modules.subscriptions.trial_captcha import (
+    CHALLENGE_TTL_S,
+    POOL,
+    CaptchaResult,
+    TrialCaptcha,
+    TrialChallenge,
+)
 from app.modules.subscriptions.unlimited import is_unlimited_expiry
 from app.modules.subscriptions.usage import PanelTrafficUsage, traffic_spent_for_good
 from app.modules.subscriptions.usecases import (
@@ -80,18 +91,23 @@ from app.modules.subscriptions.usecases import (
     PurchaseSubscriptionUseCase,
     ReissueSubscriptionUseCase,
     RenameDeviceUseCase,
+    RevokeBlockedTrialUseCase,
 )
 
 __all__ = [
+    "CHALLENGE_TTL_S",
     "IDEMPOTENCY_KEY_RETENTION_DAYS",
+    "POOL",
     "ActivateTrialDto",
     "ActivateTrialSubscriptionUseCase",
     "AddOnEntitlementDto",
     "AdminDeleteDeviceDto",
     "ApplyChannelMembershipUseCase",
+    "CaptchaResult",
     "CatalogDurationDto",
     "CatalogPlanDto",
     "ChangeCreditCalculator",
+    "ChannelMembershipAction",
     "ChannelMembershipDto",
     "DeleteAllDevicesUseCase",
     "DeleteDeviceDto",
@@ -106,6 +122,8 @@ __all__ = [
     "ListOwnActiveSubscriptionsUseCase",
     "ListOwnSubscriptionsUseCase",
     "LiveSubscriptionDto",
+    "NodeConnectionLostEvent",
+    "NodeConnectionRestoredEvent",
     "OpenOrderCounter",
     "OrderFailer",
     "PaidOrderHold",
@@ -113,6 +131,7 @@ __all__ = [
     "PanelSyncDirection",
     "PanelTrafficUsage",
     "PlanCatalogDto",
+    "PlanDiscountUsage",
     "PlanSnapshot",
     "PlanSnapshotResponse",
     "PurchaseEligibility",
@@ -127,6 +146,7 @@ __all__ = [
     "ReissueSubscriptionUseCase",
     "RenameDeviceDto",
     "RenameDeviceUseCase",
+    "RevokeBlockedTrialUseCase",
     "RollbackPreviewDto",
     "SubscriptionAddOnGrantedEvent",
     "SubscriptionChangedEvent",
@@ -146,6 +166,8 @@ __all__ = [
     "SubscriptionTrafficLimitedEvent",
     "SubscriptionTrafficThresholdEvent",
     "TorrentBlockerReportEvent",
+    "TrialCaptcha",
+    "TrialChallenge",
     "can_renew",
     "current_plan_snapshots",
     "get_manageable_subscription",

@@ -41,8 +41,12 @@ export const GLASS_DIALOG_CLASS = "rounded-dialog glass-dialog";
 export const SECTION_TITLE_CLASS =
   "flex items-center gap-1.5 px-2.5 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-foreground";
 
+/** EYEBROW_CLASS's type without its color: the error and sign-in screens tint it. */
+export const EYEBROW_TYPE_CLASS = "text-xs font-semibold uppercase tracking-wide";
 /** 12px uppercase label over a filter, column or stat. */
-export const EYEBROW_CLASS = "text-xs font-semibold uppercase tracking-wide text-muted-foreground";
+export const EYEBROW_CLASS = `${EYEBROW_TYPE_CLASS} text-muted-foreground`;
+/** Title of the error and sign-in wait screens, under their eyebrow. */
+export const MESSAGE_TITLE_CLASS = "text-3xl font-semibold tracking-tight text-foreground";
 
 /** Row-list table (transactions, event log...): header row, body, row. Rows add their own hover (enabled: on disableable buttons).
  *  The header is 14px in, as a settings Row, so the columns start over its rows' 32px circles. */

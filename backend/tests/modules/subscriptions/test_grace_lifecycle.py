@@ -105,7 +105,7 @@ class _Grace:
         self.restore = RestoreDuePanelConfigsUseCase(
             subscriptions, SettingsRepository(session), sdk, uow
         )
-        publish = PublishPanelEventUseCase(subscriptions, users, uow, publisher)
+        publish = PublishPanelEventUseCase(subscriptions, users, uow, publisher, redis)
         self.webhook = ProcessRemnawaveWebhookUseCase(
             sync,
             publish,
@@ -273,6 +273,7 @@ async def test_expired_webhook_enters_grace(
     assert panel["trafficLimitBytes"] == 512 * MB_TO_BYTES
     assert panel["tag"] == "GRACE"
     assert panel["lastTrafficResetAt"] is not None
+    assert panel["droppedConnections"] == 1
     assert await _events(session, before.id) == ["SubscriptionGraceStartedEvent"]
 
 

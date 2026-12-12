@@ -5,10 +5,12 @@ from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 from typing import Any, Final, Optional
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import httpx
 import pytest
+from redis.asyncio import Redis
 from remnapy import RemnawaveSDK
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncConnection, AsyncEngine, AsyncSession
@@ -27,6 +29,7 @@ from app.core.db.models import (
 )
 from app.core.db.uow import UnitOfWork
 from app.core.enums import (
+    CaptchaMode,
     Currency,
     DiscountSource,
     LegalAcceptanceTrigger,
@@ -75,6 +78,7 @@ from app.modules.referrals import ReferralRepository
 from app.modules.settings import GetAccessSettingsUseCase, telegram_status
 from app.modules.settings.dto import (
     UpdateAccessSettingsDto,
+    UpdateBotRequirementsDto,
     UpdateBotSettingsDto,
     UpdateShopSettingsDto,
 )
@@ -82,6 +86,7 @@ from app.modules.settings.repository import SettingsRepository
 from app.modules.subscriptions import SubscriptionRepository
 from app.modules.subscriptions.dto import CreateSubscriptionDto
 from app.modules.subscriptions.idempotency_repository import PurchaseIdempotencyRepository
+from app.modules.subscriptions.trial_captcha import TrialCaptcha
 from app.modules.subscriptions.usecases.purchase_subscription import STALE_CLAIM_AFTER
 from app.modules.transactions.api.schemas import CreateCheckoutRequest
 from app.modules.transactions.checkout_pricing import CheckoutPricer
@@ -187,6 +192,7 @@ def create_checkout_use_case(
     legal_repository: LegalRepository,
     translation_repository: TranslationRepository,
     remnawave_sdk: RemnawaveSDK,
+    redis: Redis,
 ) -> CreateCheckoutUseCase:
     return CreateCheckoutUseCase(
         CheckoutPricer(
@@ -200,6 +206,7 @@ def create_checkout_use_case(
             SettingsRepository(plan_repository.session),
             make_change_credit_calculator(plan_repository.session, remnawave_sdk),
             gateway_repository,
+            TransactionRepository(plan_repository.session),
         ),
         user_repository,
         gateway_repository,
@@ -217,6 +224,7 @@ def create_checkout_use_case(
         LegalAcceptanceRecorder(legal_repository, translation_repository),
         FixedPaymentTexts(),
         make_recurring_checkout(plan_repository.session),
+        TrialCaptcha(redis),
     )
 
 
@@ -486,6 +494,7 @@ async def test_concurrent_free_checkouts_stop_at_the_cap(
                     session, RemnawaveSDK(client=httpx.AsyncClient(base_url="http://unused"))
                 ),
                 GatewayRepository(session),
+                TransactionRepository(session),
             ),
             UserRepository(session),
             GatewayRepository(session),
@@ -503,6 +512,7 @@ async def test_concurrent_free_checkouts_stop_at_the_cap(
             LegalAcceptanceRecorder(LegalRepository(session), TranslationRepository(session)),
             FixedPaymentTexts(),
             make_recurring_checkout(session),
+            AsyncMock(),
         )
         try:
             await use_case(
@@ -576,6 +586,7 @@ async def test_concurrent_free_checkouts_stop_at_the_cap(
                     discount_percent=100,
                     discount_starts_at=None,
                     discount_ends_at=None,
+                    discount_purchase_limit=None,
                 )
             )
             await plans.update(UpdatePlanDto(plan_id=plan.id, is_active=True))
@@ -971,6 +982,8 @@ async def test_checkout_rejects_an_unimplemented_gateway(
     # every PaymentGatewayType has an adapter, so one is removed to get a
     # miss; the checkout guard reads the real registry, not the fake factory
     monkeypatch.delitem(GATEWAY_REGISTRY, PaymentGatewayType.YOOKASSA)
+    # the quote reads the adapter's currency for the minimum before the guard runs
+    monkeypatch.setattr(CheckoutPricer, "gateway_min_amount", AsyncMock(return_value=None))
     with pytest.raises(ValidationError):
         await create_checkout_use_case(
             actor,
@@ -1036,7 +1049,7 @@ async def test_a_bot_checkout_returns_the_customer_to_the_bot(
 def _stars_checkout(plan: PlanDto) -> CreateCheckoutDto:
     return CreateCheckoutDto(
         channel=PurchaseChannel.CABINET,
-        in_telegram=False,
+        in_telegram=True,
         plan_id=plan.id,
         duration_days=30,
         currency=Currency.XTR,
@@ -2782,3 +2795,50 @@ async def test_checkout_refuses_stale_expected_price_after_markup_change(
 
     assert error.value.code is ErrorCode.PRICE_CHANGED
     assert len(fake_gateway.create_payment_calls) == calls
+
+
+async def test_free_bot_checkout_requires_captcha(
+    create_checkout_use_case: CreateCheckoutUseCase,
+    _active_yookassa: None,
+    user_repository: UserRepository,
+    transaction_repository: TransactionRepository,
+    settings_repository: SettingsRepository,
+    plan_repository: PlanRepository,
+    uow: UnitOfWork,
+    actor: UserDto,
+    plan: PlanDto,
+    redis: Redis,
+) -> None:
+    trial = await plan_repository.update(UpdatePlanDto(plan_id=plan.id, is_trial=True))
+    await plan_repository.set_durations(
+        trial.id, [SetPlanDurationDto(days=30, order_index=0, base_price=Decimal("0"))]
+    )
+    async with uow:
+        await settings_repository.update_bot_requirements(
+            UpdateBotRequirementsDto(
+                channel_required=False,
+                channel_id=None,
+                channel_url=None,
+                trial_channel_guard=False,
+                trial_captcha_enabled=True,
+                trial_captcha_mode=CaptchaMode.ALWAYS,
+            )
+        )
+    dto = replace(
+        _checkout_dto(actor, trial),
+        channel=PurchaseChannel.BOT,
+        gateway_type=None,
+        in_telegram=True,
+    )
+    with pytest.raises(ValidationError) as error:
+        await create_checkout_use_case(actor, dto)
+    assert error.value.code == ErrorCode.CAPTCHA_FAILED
+    reloaded = await user_repository.find_by_id(actor.id)
+    assert reloaded is not None and reloaded.is_trial_available
+    captcha = TrialCaptcha(redis)
+    challenge = await captcha.challenge(actor.id)
+    assert challenge is not None
+    await captcha.answer(actor.id, challenge.nonce, challenge.answer)
+    result = await create_checkout_use_case(actor, dto)
+    order = await transaction_repository.get_by_id(result.order_id)
+    assert order.status == TransactionStatus.PAID

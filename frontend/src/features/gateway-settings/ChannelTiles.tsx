@@ -27,16 +27,19 @@ export function ChannelTiles({
   sharedShop: boolean;
 }) {
   const { t } = useTranslation();
+  // Stars are paid only through Telegram's invoice popup: the browser cabinet never offers them
+  const stars = gateway.type === "TELEGRAM_STARS";
   return (
     <Field label={t("settings.gateways.channels.title")}>
       <div className="grid gap-2 sm:grid-cols-2">
         {CHANNELS.map(({ channel, key, icon: Icon }) => {
-          const on = gateway[key];
+          const unsupported = stars && channel === "cabinet";
+          const on = gateway[key] && !unsupported;
           return (
             <Pressable
               key={key}
               type="button"
-              disabled={disabled}
+              disabled={disabled || unsupported}
               onClick={() => onChange({ [key]: !on })}
               className={`flex min-h-12 items-center gap-2.5 rounded-[24px] border py-1 pl-2 pr-3.5 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                 on ? "border-primary/35 bg-primary/10" : "border-glass-border bg-white/[0.03] enabled:hover:bg-white/[0.06]"
@@ -45,7 +48,7 @@ export function ChannelTiles({
               <IconCircle icon={Icon} tone={on ? "accent" : "neutral"} />
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium leading-tight text-foreground">{t(`settings.gateways.channels.${channel}`)}</span>
-                <span className="block text-xs leading-tight text-muted-foreground">{t(`settings.gateways.channels.${channel}Hint`)}</span>
+                <span className="block text-xs leading-tight text-muted-foreground">{t(unsupported ? "settings.gateways.channels.cabinetStarsHint" : `settings.gateways.channels.${channel}Hint`)}</span>
               </span>
               <span
                 className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${

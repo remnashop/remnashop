@@ -15,7 +15,7 @@ import { Field } from "@shared/ui/glass/Field";
 import { CopyInput } from "@shared/ui/glass/Input";
 import { Section, SectionFields } from "@shared/ui/glass/Section";
 import { StatusPill } from "@shared/ui/glass/StatusPill";
-import { Switch } from "@shared/ui/glass/Switch";
+import { StatusSwitch } from "@shared/ui/glass/StatusSwitch";
 import { Spinner } from "@shared/ui/Spinner";
 
 type Confirming = "reissue" | "revoke" | null;
@@ -59,11 +59,6 @@ export function ReviewAccessSection() {
     }
   };
 
-  const toggle = (next: boolean) => {
-    if (next) void issue();
-    else setConfirming("revoke");
-  };
-
   return (
     <Section
       icon={UserCheck}
@@ -71,7 +66,20 @@ export function ReviewAccessSection() {
       description={t("settings.reviewAccess.description")}
       aside={
         state.kind === "ready" && (
-          <Switch checked={enabled} disabled={isBusy || (enabled ? !canRevoke : !canIssue)} onChange={toggle} />
+          <>
+            {enabled && canIssue && (
+              <Button variant="glass" icon={RefreshCw} disabled={isBusy} onClick={() => setConfirming("reissue")}>
+                {t("settings.reviewAccess.reissue")}
+              </Button>
+            )}
+            <StatusSwitch
+              checked={enabled}
+              saved={enabled}
+              label={t(enabled ? "settings.reviewAccess.status.enabled" : "settings.reviewAccess.status.disabled")}
+              disabled={isBusy || !(enabled ? canRevoke : canIssue)}
+              onChange={(on) => (on ? void issue() : setConfirming("revoke"))}
+            />
+          </>
         )
       }
     >
@@ -97,7 +105,7 @@ export function ReviewAccessSection() {
           <Field
             label={t("settings.reviewAccess.password")}
             htmlFor={`${id}-password`}
-            hint={
+            info={
               enabled && state.data.expires_at
                 ? t("settings.reviewAccess.expires", { date: formatDate(state.data.expires_at, i18n.language) })
                 : undefined
@@ -110,13 +118,6 @@ export function ReviewAccessSection() {
               disabled={!enabled}
             />
           </Field>
-          {enabled && canIssue && (
-            <div>
-              <Button variant="secondary" icon={RefreshCw} disabled={isBusy} onClick={() => setConfirming("reissue")}>
-                {t("settings.reviewAccess.reissue")}
-              </Button>
-            </div>
-          )}
         </SectionFields>
       )}
 

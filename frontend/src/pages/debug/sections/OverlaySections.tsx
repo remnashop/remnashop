@@ -284,6 +284,9 @@ export function MenusSection() {
           ]}
         />
       </Specimen>
+      <Specimen name="ActionMenu header" usage={k("u.actionMenuHeader")}>
+        <ActionMenu header items={[{ label: k("s.edit"), icon: Pencil, onClick: noop }]} />
+      </Specimen>
       <Specimen name="ActionMenu trigger" usage={k("u.actionMenuTrigger")}>
         <ActionMenu
           trigger={{ label: k("s.share"), icon: Forward }}

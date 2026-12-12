@@ -9,12 +9,14 @@ from app.modules.blacklist.usecases import (
     AddBlacklistEntryUseCase,
     AddBlacklistSourceUseCase,
     FetchBlacklistSourcesUseCase,
+    GetBlacklistSettingsUseCase,
     GetBlacklistSourceUseCase,
     ListBlacklistSourcesUseCase,
     ListBlacklistUseCase,
     RemoveBlacklistEntryUseCase,
     RemoveBlacklistSourceUseCase,
     SyncBlacklistSourcesUseCase,
+    UpdateBlacklistSettingsUseCase,
     UpdateBlacklistSourceUseCase,
 )
 
@@ -34,6 +36,8 @@ class BlacklistProvider(Provider):
         UpdateBlacklistSourceUseCase,
         SyncBlacklistSourcesUseCase,
         FetchBlacklistSourcesUseCase,
+        GetBlacklistSettingsUseCase,
+        UpdateBlacklistSettingsUseCase,
     )
 
     @provide(scope=Scope.APP)

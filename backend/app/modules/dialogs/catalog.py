@@ -76,6 +76,8 @@ _VARIABLES: Final[dict[str, Resolver]] = {}
 _VARIABLE_CATEGORIES: Final[dict[str, str]] = {}
 # action keys a button carries out by opening Telegram's chat picker with this inline query
 _INLINE_QUERIES: Final[dict[str, str]] = {}
+# action keys a button carries out by copying this getter value to the clipboard
+_COPY_VARIABLES: Final[dict[str, str]] = {}
 
 
 def _register(registry: dict[str, object], key: str, value: object, label: str) -> None:
@@ -101,6 +103,15 @@ def register_inline_action(key: str, query: str) -> None:
 
 def inline_query_for(action_key: Optional[str]) -> Optional[str]:
     return _INLINE_QUERIES.get(action_key) if action_key is not None else None
+
+
+def register_copy_action(key: str, variable: str) -> None:
+    register_action_key(key)
+    _COPY_VARIABLES[key] = variable
+
+
+def copy_variable_for(action_key: Optional[str]) -> Optional[str]:
+    return _COPY_VARIABLES.get(action_key) if action_key is not None else None
 
 
 def bind_action_handler(key: str, handler: Resolver) -> None:
@@ -268,3 +279,4 @@ def _reset_for_tests() -> None:
     _VARIABLES.clear()
     _VARIABLE_CATEGORIES.clear()
     _INLINE_QUERIES.clear()
+    _COPY_VARIABLES.clear()

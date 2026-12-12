@@ -38,6 +38,13 @@
     "urlPlaceholder": "https://"
   },
   "errors": {
+    "pageCrashEyebrow": "Page failure",
+    "crashEyebrow": "Interface failure",
+    "serverErrorEyebrow": "Server failure",
+    "serverUnreachableEyebrow": "No connection",
+    "back": "Back",
+    "notFoundSections": "Sections",
+    "notFoundEyebrow": "Error 404",
     "notFoundTitle": "Page not found",
     "notFoundDescription": "The page you’re looking for doesn’t exist or was moved.",
     "notFoundButton": "Go home",
@@ -96,6 +103,7 @@
       "or": "or",
       "invalidCallback": "Invalid OAuth callback.",
       "completingSignIn": "Completing sign-in…",
+      "completingSignInHint": "Checking the provider’s answer — this takes a couple of seconds.",
       "passkeySignIn": "Sign in with a passkey",
       "passkeyShort": "Passkey",
       "passkeyCancelled": "Passkey sign-in was canceled.",
@@ -196,6 +204,22 @@
         "what": "5 or more payments through this gateway failed in the last hour.",
         "why": "Customers cannot pay by this method, and the shop loses revenue.",
         "fix": "Check the gateway settings and its merchant dashboard: keys, shop status, limits. If the failure is on the gateway’s side, disable it temporarily."
+      },
+      "signupSurge": {
+        "title": "Sign-up surge",
+        "sub_one": "{{formatted}} new customer in the last hour",
+        "sub_other": "{{formatted}} new customers in the last hour",
+        "what": "In the last hour the bot and the cabinet got 5 times more sign-ups than a usual hour of the past week, and at least 30.",
+        "why": "This is often scripted mass sign-up: farming trials or flooding other people’s mailboxes with sign-in codes.",
+        "fix": "If this isn’t your own campaign, turn on the captcha in the cabinet sign-in settings. In “On surge” mode it has already turned on and goes off an hour after the surge ends."
+      },
+      "trialSurge": {
+        "title": "Trial surge",
+        "sub_one": "{{formatted}} trial in the last hour",
+        "sub_other": "{{formatted}} trials in the last hour",
+        "what": "In the last hour the bot and the cabinet gave out 5 times more trials than a usual hour of the past week, and at least 20.",
+        "why": "Mass trial farming loads the servers and eats traffic without bringing purchases.",
+        "fix": "If this isn’t your own campaign, turn on the captcha in the cabinet sign-in settings. In “On surge” mode it has already turned on. Check the new customers in the users list."
       },
       "smtpFailed": {
         "title": "Email sending failure",
@@ -322,7 +346,8 @@
         "apiTokens": "Go to API tokens",
         "plans": "Go to plans",
         "pricing": "Go to pricing",
-        "subscriptions": "Go to subscriptions"
+        "subscriptions": "Go to subscriptions",
+        "cabinetAuth": "Cabinet sign-in settings"
       }
     },
     "revenue": {
@@ -878,6 +903,7 @@
       "PasswordChangedEvent": "Password changed",
       "SecuritySettingsChangedEvent": "Security settings changed",
       "BackupChangedEvent": "Backup settings changed",
+      "BlacklistSettingsChangedEvent": "Blacklist settings changed",
       "BlacklistSourceChangedEvent": "Blacklist source changed",
       "TranslationChangedEvent": "Translations changed",
       "GatewayTestPaymentCreatedEvent": "Test payment created",
@@ -971,6 +997,11 @@
         "upload": "Banner uploaded",
         "delete": "Banner deleted",
         "reset": "Banner reset"
+      },
+      "BlacklistSettingsChangedEvent": {
+        "NONE": "Blocked customers' subscriptions: keep",
+        "DISABLE": "Blocked customers' subscriptions: disable",
+        "DELETE": "Blocked customers' subscriptions: delete"
       },
       "BlacklistSourceChangedEvent": {
         "create": "Blacklist source added",
@@ -1096,6 +1127,7 @@
         "squads": "Subscription squads changed",
         "delete_device": "Subscription device removed",
         "delete_all_devices": "All subscription devices removed",
+        "link_panel_user": "Subscription linked from the panel",
         "pull_from_panel": "Subscription pulled from panel",
         "push_to_panel": "Subscription pushed to panel",
         "refund_rollback": "Subscription rolled back after refund"
@@ -1348,7 +1380,8 @@
         "saved": "Saved.",
         "error": "Failed to change the loyalty program.",
         "loadError": "Failed to load the loyalty data."
-      }
+      },
+      "lastSeen": "Last active"
     },
     "kpi": {
       "all": "Total",
@@ -1363,7 +1396,8 @@
       "user": "User",
       "channels": "Channels",
       "subscriptions": "Subscriptions",
-      "registered": "Registered"
+      "registered": "Registered",
+      "lastSeen": "Activity"
     },
     "status": {
       "blocked": "Blocked"
@@ -1478,6 +1512,10 @@
         "RECURRING_CONSENT": "Auto-renewal turned on"
       },
       "order": "Order #{{id}}"
+    },
+    "lastSeenChannel": {
+      "BOT": "Bot",
+      "CABINET": "Cabinet"
     }
   },
   "announcements": {
@@ -1492,8 +1530,8 @@
     "logout": "Log out",
     "searchPlaceholder": "Search",
     "searchEmpty": "Nothing found",
-    "shaderOn": "Turn the background shader on",
-    "shaderOff": "Turn the background shader off",
+    "shaderOn": "Start the background animation",
+    "shaderOff": "Stop the background animation",
     "searchEvents": "Search event log",
     "searchOrders": "Transaction",
     "searchSubscriptions": "Subscription",
@@ -1576,7 +1614,14 @@
       "brandNameLabel": "Brand name",
       "accentColorLabel": "Accent color",
       "presetsLabel": "Presets",
-      "shaderEnabledLabel": "Background shader",
+      "shaderEnabledLabel": "Background animation",
+      "snowEnabledLabel": "Snow",
+      "snowHint": "A seasonal touch: snow falls while you work and settles when you step away",
+      "snowHintCabinet": "A seasonal touch: snow falls while a customer browses and settles when they step away",
+      "snowOnlyFlakes": "Snowfall only",
+      "snowOnlyFlakesHint": "Flakes, no drifts",
+      "snowWithDrifts": "With snowdrifts",
+      "snowWithDriftsHint": "Snow settles on the cards",
       "shaderOwnBaseLabel": "Custom base color",
       "shaderBase": "Base color",
       "shaderToneAuto": "Tone {{number}} · auto",
@@ -1690,7 +1735,6 @@
     "grace": {
       "title": "Grace period",
       "description": "Temporary access for a customer whose subscription has just ended",
-      "enabledLabel": "Enable the grace period",
       "enabledHint": "When a subscription ends, the customer keeps access with the limits below instead of losing it at once.",
       "trafficLabel": "Traffic limit",
       "unit": {
@@ -1701,17 +1745,24 @@
       "internalSquadsHint": "Leave empty to keep the subscription’s own squads.",
       "externalSquadHint": "“None” keeps the subscription’s own external squad.",
       "tagHint": "Leave empty to keep the subscription’s tag. Capital Latin letters, digits and “_”.",
-      "durationUnlimited": "No end"
+      "durationUnlimited": "No end",
+      "status": {
+        "enabled": "Enabled",
+        "disabled": "Disabled"
+      }
     },
     "expiryDisable": {
       "title": "Switching off expired subscriptions",
       "description": "Cuts access off completely when a subscription stays unrenewed",
-      "enabledLabel": "Switch off expired subscriptions",
       "enabledHint": "The given number of days after a subscription ends (after the grace period, if there was one), the customer’s panel profile is disabled. The panel may still give an expired profile limited access; a disabled one gets nothing. The link and devices stay: a renewal or plan change turns the profile back on.\n\nTo the customer the subscription stays expired, with a renew button. A renewal doesn’t turn on a subscription an admin disabled. A subscription the rule switched off and an admin turned back on is left alone until it expires again.",
       "afterDaysLabel": "Switch off after",
       "afterDaysHint": "Counted from the subscription’s end, or from the grace period’s end if there was one.",
       "warnDaysLabel": "Warn the customer before",
-      "warnDaysHint": "The customer gets a Telegram or email message with the date and a renew button. 0 means no warning. Subscriptions already past their switch-off date when the rule is turned on get no warning: they are switched off at once."
+      "warnDaysHint": "The customer gets a Telegram or email message with the date and a renew button. 0 means no warning. Subscriptions already past their switch-off date when the rule is turned on get no warning: they are switched off at once.",
+      "status": {
+        "enabled": "Enabled",
+        "disabled": "Disabled"
+      }
     },
     "shop": {
       "title": "Subscriptions and limits",
@@ -1798,6 +1849,7 @@
         "telegramHint": "The bot and the cabinet opened as a Mini App.",
         "cabinet": "Web cabinet",
         "cabinetHint": "The cabinet opened in a browser.",
+        "cabinetStarsHint": "Stars are paid only in Telegram.",
         "warning": "Telegram allows only Stars for digital goods in bots and Mini Apps and may block a bot that takes other payments.",
         "sharedShopWarning": "Both channels pay into one shop. YooKassa’s security team may block a shop that takes payments from several platforms: turn on a separate shop for the web cabinet or payment through paygate."
       },
@@ -1908,7 +1960,8 @@
         "recurring_retry_minutes": "Retry after a provider error",
         "recurring_max_overdue_hours": "Stop retrying after expiry",
         "recurring_notice_lead_hours": "Notice before charge",
-        "recurring_consent_prechecked": "Auto-renewal box ticked in advance"
+        "recurring_consent_prechecked": "Auto-renewal box ticked in advance",
+        "min_amount": "Minimum payment amount"
       },
       "choices": {
         "payment_methods": {
@@ -1934,7 +1987,13 @@
         "recurring_retry_minutes": "min",
         "recurring_max_overdue_hours": "h",
         "recurring_notice_lead_hours": "h"
-      }
+      },
+      "fieldHints": {
+        "min_amount": "A smaller payment is raised to this amount. Blank: the default for the gateway’s currency."
+      },
+      "defaultValue": "Default: {{value}}",
+      "amountInvalid": "From {{min}} to 9999, at most two decimal places.",
+      "amountInvalidWhole": "A whole number from {{min}} to 9999."
     },
     "webPush": {
       "title": "Push notifications",
@@ -1977,11 +2036,21 @@
       "channelLabel": "Subscribe to the channel",
       "channelId": "Channel ID",
       "channelUrl": "Channel link",
-      "trialChannelGuard": "Pause trials on unsubscribe",
-      "trialChannelGuardHint": "Leaving the channel pauses the customer’s trial, coming back resumes it",
+      "trialOnLeave": "Trial on unsubscribe",
+      "trialOnLeaveKeep": "Keep",
+      "trialOnLeavePause": "Pause",
+      "trialOnLeaveRevoke": "Revoke",
+      "trialOnLeaveKeepHint": "Leaving the channel doesn’t affect the trial",
+      "trialOnLeavePauseHint": "Leaving the channel pauses the customer’s trial, coming back resumes it",
+      "trialOnLeaveRevokeHint": "A free trial ends for good, rejoining doesn’t restore it",
+      "trialOnBotBlock": "Revoke trial on bot block",
+      "trialOnBotBlockHint": "Blocking the bot ends a free trial for good, unblocking doesn’t restore it",
+      "trialCaptcha": "Captcha before the trial",
+      "trialCaptchaHint": "Before granting a free trial, the bot asks to pass a robot check",
+      "trialCaptchaMode": "When to ask",
       "channelUrlInvalid": "A t.me, telegram.me or telegram.dog link.",
       "channelIdInvalid": "Digits only, a minus in front allowed.",
-      "channelHint": "The bot serves customers only while they’re subscribed to the channel",
+      "channelHint": "The bot asks to subscribe to the channel and opens the menu only after subscribing",
       "channelUrlPlaceholder": "E.g. https://t.me/channel"
     },
     "email": {
@@ -2042,12 +2111,17 @@
       "reissueMessage": "A new login and password will be generated. The current ones will stop working and the reviewer’s active sessions will be ended.",
       "revokeTitle": "Disable review access?",
       "revokeMessage": "The login and password will stop working and the reviewer’s active sessions will be ended.",
-      "revokeAction": "Disable"
+      "revokeAction": "Disable",
+      "status": {
+        "enabled": "Enabled",
+        "disabled": "Disabled"
+      }
     },
     "cabinetAuth": {
       "title": "Cabinet sign-in",
       "description": "Manage web cabinet sign-in methods for customers",
       "restrictDomains": "Only allowed email domains",
+      "noDomainsWarning": "The list is empty: new customers can’t sign in by email. Add domains or turn this off.",
       "requireEmail": "Require an email after Telegram sign-in",
       "requireEmailHint": "Customers without an email can’t use the cabinet until they confirm one.",
       "allowedDomains": "Allowed domains",
@@ -2067,7 +2141,13 @@
         "title": "Captcha on email sign-in",
         "provider": "Provider",
         "siteKey": "Site key",
-        "secretKey": "Secret key"
+        "secretKey": "Secret key",
+        "mode": "When to ask",
+        "modes": {
+          "ALWAYS": "Always",
+          "SURGE": "On surge"
+        },
+        "modeHint": "“On surge” turns the captcha on by itself when sign-ups or trials in the bot and the cabinet run 5 times above a usual hour, and off an hour after the surge ends."
       },
       "guides": {
         "captcha": {
@@ -2402,7 +2482,7 @@
         "testSent": "Test notification sent.",
         "iosInstall": "Add the dashboard to the Home Screen to get push on iPhone",
         "unsupported": "This browser doesn’t support push",
-        "notConfigured": "Unavailable",
+        "notConfigured": "Not configured",
         "notConfiguredError": "Push notifications aren’t set up.",
         "denied": "Notifications are blocked in the browser settings.",
         "failed": "Failed to turn on push."
@@ -2555,6 +2635,9 @@
     "SUBSCRIPTIONS_DEVICES_DELETE": "Delete subscription devices",
     "SUBSCRIPTIONS_DEVICES_DELETE_ALL": "Delete all subscription devices",
     "SUBSCRIPTIONS_PANEL_DIFF_VIEW": "View differences with the panel",
+    "SUBSCRIPTIONS_USER_PANEL_CANDIDATES_VIEW": "View matching panel users",
+    "SUBSCRIPTIONS_PANEL_USER_LOOKUP": "Look up a user in the panel",
+    "SUBSCRIPTIONS_LINK_PANEL_USER": "Link a panel user",
     "SUBSCRIPTIONS_PANEL_SQUADS_VIEW": "View squad names from the panel",
     "SUBSCRIPTIONS_PULL_FROM_PANEL": "Pull subscriptions from the panel",
     "SUBSCRIPTIONS_PUSH_TO_PANEL": "Push subscriptions to the panel",
@@ -2639,6 +2722,8 @@
     "BLACKLIST_SOURCE_UPDATE": "Edit blacklist sources",
     "BLACKLIST_SYNC": "Sync blacklist sources",
     "BLACKLIST_MATCHES_VIEW": "View users matched by the blacklist",
+    "BLACKLIST_SETTINGS_VIEW": "View the blacklist settings",
+    "BLACKLIST_SETTINGS_UPDATE": "Choose what happens to blocked customers' subscriptions",
     "USERS_BLOCK": "Block users",
     "USERS_BOT_MENU_RESET": "Reset a customer’s bot menu",
     "USERS_EMAIL_UNDELIVERABLE_CLEAR": "Clear the undeliverable email mark",
@@ -2904,6 +2989,21 @@
     }
   },
   "blacklist": {
+    "subscriptions": {
+      "label": "Subscriptions on block",
+      "hints": {
+        "NONE": "When a customer is added to the blacklist, their subscriptions keep working",
+        "DISABLE": "When a customer is added to the blacklist, their subscriptions are disabled. Unblocking does not turn them back on",
+        "DELETE": "When a customer is added to the blacklist, their subscriptions are deleted along with the user in the panel"
+      },
+      "NONE": "Keep",
+      "DISABLE": "Disable",
+      "DELETE": "Delete",
+      "saveError": "Failed to save the setting.",
+      "deleteConfirmTitle": "Delete subscriptions?",
+      "deleteConfirm": "Every newly blocked customer will lose their subscriptions for good, in the panel too. This can't be undone.",
+      "deleteConfirmButton": "Delete subscriptions"
+    },
     "manual": {
       "title": "Manual entries",
       "description": "Telegram IDs and emails blocked by hand",
@@ -2986,12 +3086,10 @@
       "FAILED": "Failed"
     },
     "schedule": {
-      "title": "Scheduled backups",
-      "description": "Backup schedule and retention",
+      "title": "Backups",
+      "description": "Schedule, retention and one-off copies",
       "badgeOn": "Enabled",
       "badgeOff": "Disabled",
-      "enabledLabel": "Back up on a schedule",
-      "enabledHint": "The database is backed up on schedule. Files are also backed up when selected for S3.",
       "intervalLabel": "Interval, h",
       "preset": "{{hours}}h",
       "maxFilesLabel": "Copies to keep",
@@ -3004,12 +3102,13 @@
       "resetError": "Failed to reset settings.",
       "intervalHint": "The new interval counts from the last successful backup.",
       "saved": "Settings saved.",
-      "error": "Failed to save settings."
+      "error": "Failed to save settings.",
+      "lastBackupSize": "Size",
+      "lastBackupSizeHint": "of the last backup"
     },
     "s3": {
       "title": "S3 storage",
       "description": "Backups in external storage and restores from them",
-      "enabled": "Upload backups to S3",
       "addressingStyle": "Addressing style",
       "addressingStyleHint": "Cloud providers usually use virtual-hosted, a self-hosted server (MinIO, RustFS and the like) uses path",
       "virtual": "Virtual-hosted",
@@ -3054,15 +3153,14 @@
       }
     },
     "manual": {
-      "title": "Manual run",
-      "description": "One-off backup outside the schedule",
       "runNow": "Run now",
       "runHint": "At most one backup of each kind runs at a time.",
       "runStarted": "Backup started.",
       "runError": "Failed to start the backup.",
       "statCompleted": "Copies",
       "statSize": "Size",
-      "statFailed": "Failures"
+      "statFailed": "Failed",
+      "statFailedHint": "in 30 days"
     },
     "runs": {
       "title": "Backup history",
@@ -3132,7 +3230,7 @@
     },
     "delete": {
       "title": "Delete advertising link?",
-      "confirm": "Permanently delete “{{name}}”? This cannot be undone.",
+      "confirm": "Permanently delete “{{name}}”? Its statistics will be lost; users who came through it stay. This cannot be undone.",
       "error": "Failed to delete the advertising link."
     },
     "stats": {
@@ -3492,7 +3590,6 @@
     },
     "title": "Referrals",
     "settings": {
-      "enabledLabel": "Invites and rewards",
       "maxLevelLabel": "Levels in the chain",
       "accrualLabel": "When to reward",
       "accrual": {
@@ -3664,6 +3761,7 @@
       "ALL": "Everyone",
       "NEW": "Never bought a subscription",
       "EXISTING": "Bought a subscription before",
+      "ONE_PURCHASE": "Bought exactly once",
       "INVITED": "Invited only",
       "ALLOWED": "Allow-listed only"
     },
@@ -3730,6 +3828,7 @@
       "availabilityLabel": "Who can use it",
       "allowedUserIdsLabel": "Allowed user IDs",
       "priorCustomersOnlyLabel": "Only customers from before the code",
+      "onePurchaseHint": "Open to customers with exactly one paid order. A renewal or a second subscription counts as another purchase; free, refunded and test orders don’t count, nor does a subscription granted by an admin or imported from the panel",
       "priorCustomersOnlyHint": "Not available to anyone whose first purchase came after the code was created, e.g. with the same campaign’s code for new users",
       "allowedUserIdsPlaceholder": "ID, Enter to add",
       "plansLabel": "Which plans it applies to",
@@ -3904,7 +4003,10 @@
       "startsPlaceholder": "Right away",
       "endsLabel": "Ends after",
       "endsPlaceholder": "No end date",
-      "stackingHint": "Applies to every duration of the plan. A user’s own discount is taken off the already discounted price: −20% and −10% make −28%.",
+      "limitLabel": "Discounted purchases per customer",
+      "limitPlaceholder": "Unlimited",
+      "limitHint": "Paid purchases of this plan since the start date, or ever without one; refunds don’t count",
+      "stackingHint": "Applies to every duration of the plan. A user’s own discount comes off after it: 1000 − 20% = 800, then 800 − 10% = 720.",
       "saved": "Discount saved.",
       "error": "Failed to save the discount.",
       "badge": "−{{percent}}%",
@@ -4042,6 +4144,7 @@
       "planDiscount": "{{percent}}% off · plan",
       "markup": "+{{percent}}% markup",
       "methodMarkup": "+{{percent}}% payment method markup",
+      "minAmountRaise": "Minimum payment: +{{amount}}",
       "customerEmail": "Receipt email",
       "idempotencyKey": "Idempotency key",
       "createdAt": "Created at",
@@ -4598,6 +4701,7 @@
         "actionMenuTrigger": "Menu behind a labeled button, e.g. “Share” in a dialog footer. A disabled item explains why on hover.",
         "segmentedStretch": "Full-width switch inside a form field, e.g. ad link channels.",
         "segmentedPanel": "Glass capsule beside the TabBar in a page’s floating bar, e.g. the analytics period.",
+        "segmentedDisabled": "Unavailable until another setting is on: the whole strip fades, the chosen option included.",
         "kpiTrend": "Change next to the value: green up, red down, gray no change. The period is in the popup. lowerIsBetter: a rise is red, a fall green (refunds).",
         "chipsInput": "Promocode and plan access lists: IDs and emails; a bad token stays in the field, red.",
         "userRow": "Users in dialog lists: ad link, promocode, invited, referral rewards.",
@@ -4628,7 +4732,9 @@
         "typeScale": "The type scale: every text size in the app is one of these steps. text-sm/text-xs set their own line height, so inside a leading-* block they override it.",
         "typeExceptions": "The only arbitrary sizes left, each with its reason.",
         "followHeightNodes": "Nodes take the online card’s height; a long list scrolls inside. Stacked on a narrow screen, each card grows.",
-        "followHeightApps": "Client apps take the recent payments’ height; a long list scrolls inside. Stacked on a narrow screen, each card grows."
+        "followHeightApps": "Client apps take the recent payments’ height; a long list scrolls inside. Stacked on a narrow screen, each card grows.",
+        "statusSwitch": "The whole card’s on/off in its header: the status and the switch as one capsule; changes the draft, Save stores it.",
+        "actionMenuHeader": "Action menu in a card’s header: 36px glass, like the buttons and the icon beside it."
       },
       "s": {
         "openCarousel": "Open carousel",
@@ -4757,7 +4863,9 @@
           "avatar": "Avatar initials — 18px, sized to the 56px circle",
           "recap": "RecapCard — rendered to a shared image, its own layout"
         },
-        "backupFile": "DATABASE backup"
+        "backupFile": "DATABASE backup",
+        "featureOn": "Enabled",
+        "featureOff": "Disabled"
       },
       "sections": {
         "typography": {
@@ -4848,7 +4956,7 @@
     "ADMIN_REQUIRED": "Admin access required.",
     "AD_LINK_CHANNEL_UNAVAILABLE": "This channel is not available for the link.",
     "AD_LINK_CODE_TAKEN": "A link with this code already exists.",
-    "AD_LINK_HAS_ATTRIBUTIONS": "The link already has users attributed to it — deactivate it instead of deleting.",
+    "AD_LINK_HAS_ATTRIBUTIONS": "The link already has users attributed to it — deactivate it first.",
     "AD_LINK_NOT_FOUND": "Ad link not found.",
     "AD_LINK_NO_CHANNEL": "The link must allow at least one channel.",
     "ALLOWED_LIST_EMPTY": "Add at least one allowed user.",
@@ -4972,6 +5080,7 @@
     "EMAIL_CODE_EXPIRED": "The code has expired. Request a new one.",
     "DEEPLINK_EXPIRED": "The sign-in link has expired. Try again.",
     "DEEPLINK_OTHER_BROWSER": "Open the sign-in link in the browser where you pressed “Sign in”.",
+    "DEEPLINK_DECLINED": "The link was canceled in Telegram.",
     "EMAIL_CODE_INVALID": "Wrong code.",
     "EMAIL_NOT_CONFIGURED": "Set up SMTP first.",
     "EMAIL_SIGN_IN_ENABLED": "Turn off email code sign-in in the cabinet settings first.",
@@ -4984,6 +5093,7 @@
     "EVENT_LOG_ENTRY_NOT_FOUND": "Event log entry not found.",
     "FLUENT_SYNTAX_INVALID": "The text has a Fluent syntax error.",
     "FREE_DURATION_NOT_RENEWABLE": "A free duration can’t be renewed.",
+    "GATEWAY_CABINET_UNSUPPORTED": "This gateway can’t be offered in the web cabinet.",
     "GATEWAY_CURRENCY_INVALID": "This gateway doesn’t support the selected currency.",
     "GATEWAY_CURRENCY_UNSUPPORTED": "This gateway doesn’t accept this currency.",
     "GATEWAY_EMAIL_REQUIRED": "This gateway requires an email.",
@@ -5050,6 +5160,9 @@
     "OAUTH_STATE_INVALID": "The sign-in session expired — try again.",
     "OWNER_ALREADY_EXISTS": "The owner account already exists.",
     "PANEL_SYNC_RUNNING": "A sync with the panel is already running.",
+    "PANEL_USER_ALREADY_LINKED": "This panel user already has a subscription.",
+    "PANEL_USER_NOT_FOUND": "User not found in the panel.",
+    "PANEL_USER_TOO_RECENT": "This panel user was created less than an hour ago, a purchase may be in progress. Try again later.",
     "PASSKEYS_DISABLED": "Passkeys are disabled.",
     "PASSKEYS_NOT_CONFIGURED": "Passkeys aren’t set up.",
     "PASSKEY_CHALLENGE_EXPIRED": "The passkey request expired — try again.",
@@ -5095,6 +5208,7 @@
     "PROMOCODE_NEW_USERS_ONLY": "This promocode is for new users only.",
     "PROMOCODE_NOT_AVAILABLE": "This promocode isn’t available to you.",
     "PROMOCODE_NOT_FOUND": "Promocode not found.",
+    "PROMOCODE_ONE_PURCHASE_ONLY": "This promocode is for customers with exactly one purchase.",
     "PROMOCODE_PLAN_NOT_ALLOWED": "This promocode can’t be used with this plan.",
     "PROMOCODE_PLANS_NOT_APPLICABLE": "Plans can only limit days, traffic and device promocodes.",
     "PROMOCODE_REWARD_ADDON_REQUIRED": "Choose an add-on for this reward.",
@@ -5189,6 +5303,7 @@
     "GATEWAY_FIELD_INVALID_CHOICE": "Select an available payment mode.",
     "GATEWAY_RECOMMENDED_METHOD_INVALID": "This payment method isn’t offered by the gateway.",
     "GATEWAY_FIELD_OUT_OF_RANGE": "The value is outside the allowed range.",
+    "GATEWAY_MIN_AMOUNT_INVALID": "The minimum amount must be from 1 to 9999 and whole in a currency priced in whole units, or from 0.1 to 9999 with at most two decimals.",
     "GATEWAY_NOTICE_AFTER_CHARGE": "The auto-renewal notice must come no later than the charge: its lead can't be shorter than the charge lead.",
     "RECURRING_PAYMENT_IN_PROGRESS": "An automatic renewal payment for this subscription is already in progress.",
     "RECURRING_TERMS_CHANGED": "The auto-renewal terms changed. Review and confirm them again.",
@@ -5201,7 +5316,6 @@
     "settings": {
       "title": "Loyalty program",
       "description": "Automatic discount for the purchase total",
-      "enabledLabel": "Enable the loyalty program",
       "status": {
         "enabled": "Enabled",
         "disabled": "Disabled"
@@ -5743,5 +5857,58 @@
     "leaveConfirmTitle": "Leave without saving?",
     "leaveConfirmText": "Unsaved changes to this guide will be lost.",
     "leaveConfirmButton": "Leave"
+  },
+  "userPanelSync": {
+    "title": "Sync with the panel",
+    "tabs": {
+      "subscriptions": "Remnashop",
+      "panel": "Remnawave"
+    },
+    "noSubscriptions": "No subscriptions",
+    "noCandidates": "No matches by Telegram ID or email",
+    "inSync": "Matches",
+    "missingInPanel": "Not in Remnawave",
+    "differs_one": "Differs in {{count}} field",
+    "differs_other": "Differs in {{count}} fields",
+    "squadsGone": "The subscription’s squads are gone from Remnawave: replace them in the subscription.",
+    "openSubscription": "Open subscription",
+    "choice": {
+      "keep": "Leave",
+      "pull": "From the panel",
+      "push": "To the panel",
+      "recreate": "Create in the panel"
+    },
+    "chosen": {
+      "pull": "Will be pulled from the panel",
+      "push": "Will be pushed to the panel",
+      "recreate": "Will be created in the panel"
+    },
+    "match": {
+      "TELEGRAM_ID": "Telegram",
+      "EMAIL": "Email",
+      "MANUAL": "Search"
+    },
+    "state": {
+      "RECENT": "Created less than an hour ago",
+      "LINKED_ELSEWHERE": "Belongs to user #{{id}}"
+    },
+    "until": "Until {{date}}",
+    "plan": "plan {{name}}",
+    "respectLimit": "Respect the subscription limit",
+    "lookup": {
+      "placeholder": "Username, ID or short UUID",
+      "alreadyListed": "This user is already in the list.",
+      "linkedHere": "This user is already linked to subscription #{{id}}.",
+      "error": "Failed to find the user."
+    },
+    "outcome": {
+      "pending": "Applying",
+      "done": "Done"
+    },
+    "apply": "Apply",
+    "applied": "Changes applied.",
+    "appliedWithErrors_one": "Failed to apply {{count}} change.",
+    "appliedWithErrors_other": "Failed to apply {{count}} changes.",
+    "error": "Failed to apply the change."
   }
 }

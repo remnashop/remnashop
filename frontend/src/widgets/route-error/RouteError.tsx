@@ -1,11 +1,11 @@
-import { TriangleAlert } from "lucide-react";
+import { ArrowLeft, RefreshCw, TriangleAlert } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useRouteError } from "react-router-dom";
+import { useNavigate, useRouteError } from "react-router-dom";
 
 import { Button } from "@shared/ui/Button";
-import { Pressable } from "@shared/ui/Pressable";
-import { FULL_SCREEN_ACTION_CLASS, FullScreenMessage } from "@widgets/full-screen-message/FullScreenMessage";
+import { EYEBROW_TYPE_CLASS, MESSAGE_TITLE_CLASS } from "@shared/ui/classes";
+import { FullScreenMessage } from "@widgets/full-screen-message/FullScreenMessage";
 
 function useLoggedRouteError() {
   const error = useRouteError();
@@ -21,12 +21,13 @@ export function AppRouteError() {
     <FullScreenMessage
       icon={TriangleAlert}
       tone="error"
+      eyebrow={t("errors.crashEyebrow")}
       title={t("errors.crashTitle")}
       description={t("errors.crashDescription")}
-      action={
-        <Pressable type="button" onClick={() => window.location.reload()} className={FULL_SCREEN_ACTION_CLASS}>
+      actions={
+        <Button variant="glassSolid" icon={RefreshCw} onClick={() => window.location.reload()}>
           {t("errors.reload")}
-        </Pressable>
+        </Button>
       }
     />
   );
@@ -35,21 +36,26 @@ export function AppRouteError() {
 /** errorElement of the dashboard pages: the sidebar and header stay, so another page is one click away. */
 export function PageRouteError() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   useLoggedRouteError();
 
   return (
-    // a glass card with the full-screen message's layout, smaller
-    <div className="glass-panel flex flex-col items-center gap-4 rounded-3xl px-4 py-12 text-center">
-      <span className="flex size-12 items-center justify-center rounded-full border border-error/40 bg-error/10 text-error">
-        <TriangleAlert className="size-5" />
-      </span>
-      <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold tracking-tight text-foreground">{t("errors.crashTitle")}</h2>
-        <p className="text-sm text-muted-foreground">{t("errors.crashDescription")}</p>
+    // the full-screen message stacked as on a phone, centered in the page area
+    <div className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-12 text-center">
+      <TriangleAlert className="size-24 text-error drop-shadow-[0_0_32px_currentColor]" strokeWidth={1.25} />
+      <span className={`${EYEBROW_TYPE_CLASS} text-error`}>{t("errors.pageCrashEyebrow")}</span>
+      <h2 className={MESSAGE_TITLE_CLASS}>{t("errors.crashTitle")}</h2>
+      <p className="max-w-md text-base text-muted-foreground">{t("errors.crashDescription")}</p>
+      <div className="flex flex-wrap justify-center gap-2">
+        {window.history.length > 1 && (
+          <Button variant="glass" icon={ArrowLeft} onClick={() => navigate(-1)}>
+            {t("errors.back")}
+          </Button>
+        )}
+        <Button variant="glassSolid" icon={RefreshCw} onClick={() => window.location.reload()}>
+          {t("errors.reload")}
+        </Button>
       </div>
-      <Button variant="glassSolid" onClick={() => window.location.reload()}>
-        {t("errors.reload")}
-      </Button>
     </div>
   );
 }

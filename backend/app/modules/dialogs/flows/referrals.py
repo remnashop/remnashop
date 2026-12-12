@@ -11,6 +11,8 @@ def register_referrals_metadata() -> None:
     catalog.register_action_key("referral_qr")
     catalog.register_action_key("reset_referral_code")
     catalog.register_inline_action("invite_friend", INLINE_INVITE_QUERY)
+    catalog.register_copy_action("copy_referral_url", "referral_url")
+    catalog.register_copy_action("copy_cabinet_referral_url", "cabinet_referral_url")
 
     catalog.register_condition("has_points", lambda data: bool(data.get("has_points")))
     catalog.register_condition(
@@ -42,9 +44,25 @@ def register_referrals_metadata() -> None:
             ),
             buttons=(
                 catalog.CatalogButton(
+                    key="copy",
+                    text_key="btn-referrals.copy",
+                    row=0,
+                    column=0,
+                    link_type=ButtonLinkType.ACTION,
+                    action_key="copy_referral_url",
+                ),
+                catalog.CatalogButton(
+                    key="copy_cabinet",
+                    text_key="btn-referrals.copy-cabinet",
+                    row=0,
+                    column=1,
+                    link_type=ButtonLinkType.ACTION,
+                    action_key="copy_cabinet_referral_url",
+                ),
+                catalog.CatalogButton(
                     key="about",
                     text_key="btn-referrals.about",
-                    row=0,
+                    row=1,
                     column=0,
                     link_type=ButtonLinkType.NAVIGATE,
                     target_window_key="referrals.about",
@@ -52,7 +70,7 @@ def register_referrals_metadata() -> None:
                 catalog.CatalogButton(
                     key="qr",
                     text_key="btn-referrals.qr",
-                    row=1,
+                    row=2,
                     column=0,
                     link_type=ButtonLinkType.ACTION,
                     action_key="referral_qr",
@@ -60,7 +78,7 @@ def register_referrals_metadata() -> None:
                 catalog.CatalogButton(
                     key="share",
                     text_key="btn-referrals.share",
-                    row=1,
+                    row=2,
                     column=1,
                     link_type=ButtonLinkType.ACTION,
                     action_key="invite_friend",
@@ -68,7 +86,7 @@ def register_referrals_metadata() -> None:
                 catalog.CatalogButton(
                     key="withdraw",
                     text_key="btn-referrals.withdraw",
-                    row=2,
+                    row=3,
                     column=0,
                     link_type=ButtonLinkType.URL,
                     url_value="${support_url}",
@@ -77,7 +95,7 @@ def register_referrals_metadata() -> None:
                 catalog.CatalogButton(
                     key="redeem",
                     text_key="btn-referrals.redeem",
-                    row=2,
+                    row=3,
                     column=1,
                     link_type=ButtonLinkType.ACTION,
                     action_key="redeem_days",
@@ -86,7 +104,7 @@ def register_referrals_metadata() -> None:
                 catalog.CatalogButton(
                     key="reset_code",
                     text_key="btn-referrals.reset-code",
-                    row=3,
+                    row=4,
                     column=0,
                     link_type=ButtonLinkType.NAVIGATE,
                     target_window_key="referrals.confirm_reset_code",
@@ -96,7 +114,7 @@ def register_referrals_metadata() -> None:
                     key="back",
                     required=True,
                     text_key="btn-back.general",
-                    row=4,
+                    row=5,
                     column=0,
                     link_type=ButtonLinkType.NAVIGATE,
                     target_window_key="menu.main",

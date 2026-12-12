@@ -3,7 +3,8 @@ from datetime import datetime
 from enum import auto
 from typing import Optional
 
-from app.core.enums import UpperStrEnum
+from app.core.dto import BaseDto, TimestampMixin
+from app.core.enums import BlacklistSubscriptionAction, UpperStrEnum
 
 
 class BlacklistKind(UpperStrEnum):
@@ -46,6 +47,15 @@ class AddBlacklistSourceDto:
 class UpdateBlacklistSourceDto:
     source_id: int
     enabled: bool
+
+
+class BlacklistSettingsDto(BaseDto, TimestampMixin):
+    subscription_action: BlacklistSubscriptionAction = BlacklistSubscriptionAction.NONE
+
+
+@dataclass(frozen=True, kw_only=True)
+class UpdateBlacklistSettingsDto:
+    subscription_action: BlacklistSubscriptionAction
 
 
 @dataclass(frozen=True, kw_only=True)

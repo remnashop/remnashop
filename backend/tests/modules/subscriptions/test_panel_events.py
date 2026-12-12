@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 import pytest
+from redis.asyncio import Redis
 from remnapy.models.webhook import (
     BillingNodeDto,
     HwidUserDeviceDto,
@@ -18,6 +19,7 @@ from remnapy.models.webhook import (
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.constants import REDIS_KEY_PREFIX
 from app.core.db.models import EventOutboxEntry
 from app.core.db.uow import UnitOfWork
 from app.core.ports import EventPublisher
@@ -109,6 +111,7 @@ async def test_customer_webhook_publishes_for_the_owner(
     user_repository: UserRepository,
     uow: UnitOfWork,
     event_publisher: EventPublisher,
+    redis: Redis,
     payload: WebhookPayloadDto,
     event_type: str,
     fields: dict[str, Any],
@@ -117,7 +120,7 @@ async def test_customer_webhook_publishes_for_the_owner(
         subscription_repository, user_repository, telegram_id=_RW_ID, remnawave_user_id=_RW_ID
     )
     use_case = PublishPanelEventUseCase(
-        subscription_repository, user_repository, uow, event_publisher
+        subscription_repository, user_repository, uow, event_publisher, redis
     )
 
     await use_case.system(PublishPanelEventDto(payload=payload))
@@ -163,11 +166,12 @@ async def test_infrastructure_webhook_publishes_a_system_event(
     user_repository: UserRepository,
     uow: UnitOfWork,
     event_publisher: EventPublisher,
+    redis: Redis,
     payload: WebhookPayloadDto,
     event_type: str,
 ) -> None:
     use_case = PublishPanelEventUseCase(
-        subscription_repository, user_repository, uow, event_publisher
+        subscription_repository, user_repository, uow, event_publisher, redis
     )
 
     await use_case.system(PublishPanelEventDto(payload=payload))
@@ -175,6 +179,8 @@ async def test_infrastructure_webhook_publishes_a_system_event(
     rows = await _rows(session)
     assert [row.event_type for row in rows] == [event_type]
     assert "password" not in rows[0].payload
+    if event_type.startswith("NodeConnection"):
+        assert rows[0].occurred_at == _NOW
 
 
 @pytest.mark.parametrize(
@@ -194,15 +200,45 @@ async def test_skipped_webhooks_publish_nothing(
     user_repository: UserRepository,
     uow: UnitOfWork,
     event_publisher: EventPublisher,
+    redis: Redis,
     payload: WebhookPayloadDto,
 ) -> None:
     await create_subscription(
         subscription_repository, user_repository, telegram_id=_RW_ID, remnawave_user_id=_RW_ID
     )
     use_case = PublishPanelEventUseCase(
-        subscription_repository, user_repository, uow, event_publisher
+        subscription_repository, user_repository, uow, event_publisher, redis
     )
 
     await use_case.system(PublishPanelEventDto(payload=payload))
 
     assert await _rows(session) == []
+
+
+async def test_repeated_torrent_reports_publish_once_per_episode(
+    session: AsyncSession,
+    subscription_repository: SubscriptionRepository,
+    user_repository: UserRepository,
+    uow: UnitOfWork,
+    event_publisher: EventPublisher,
+    redis: Redis,
+) -> None:
+    subscription = await create_subscription(
+        subscription_repository, user_repository, telegram_id=_RW_ID, remnawave_user_id=_RW_ID
+    )
+    key = f"{REDIS_KEY_PREFIX}torrent_report_seen:{subscription.id}"
+    use_case = PublishPanelEventUseCase(
+        subscription_repository, user_repository, uow, event_publisher, redis
+    )
+    report = PublishPanelEventDto(payload=_payload("torrent_blocker.report", _torrent()))
+
+    for _ in range(3):
+        await use_case.system(report)
+
+    assert [row.event_type for row in await _rows(session)] == ["TorrentBlockerReportEvent"]
+    # the block in _torrent() already ended: the floor keeps the episode quiet
+    assert await redis.ttl(key) > 3500
+
+    await redis.delete(key)
+    await use_case.system(report)
+    assert len(await _rows(session)) == 2

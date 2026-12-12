@@ -5,6 +5,7 @@ import { RouterProvider } from "react-router-dom";
 import { AppearanceProvider } from "@entities/appearance/AppearanceProvider";
 import { initializeAuth } from "@shared/api/http";
 import { DebugBar } from "@widgets/debug-bar/DebugBar";
+import { Snowfall } from "@widgets/snowfall/Snowfall";
 import { ToastContainer } from "@widgets/toast/ToastContainer";
 
 import { router } from "./router";
@@ -42,6 +43,7 @@ export function App() {
           <ShaderBackground />
         </Suspense>
       </SilentBoundary>
+      <Snowfall />
       {authReady && (
         <Suspense fallback={null}>
           <RouterProvider router={router} />

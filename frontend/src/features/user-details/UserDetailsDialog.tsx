@@ -11,6 +11,7 @@ import {
   MailCheck,
   MonitorSmartphone,
   Receipt,
+  RefreshCw,
   RotateCcw,
   Send,
   Settings2,
@@ -48,6 +49,7 @@ import {
 } from "@features/user-details/UserActivityTabs";
 import { EventsTab, ProfileTab, SessionsTab } from "@features/user-details/UserDetailsTabs";
 import { useUserActions } from "@features/user-details/use-user-actions";
+import { UserPanelSyncDialog } from "@features/user-panel-sync/UserPanelSyncDialog";
 import { AttachInvitedDialog } from "@features/user-referrals/AttachInvitedDialog";
 import { useAsyncResource } from "@shared/lib/use-async-resource";
 import { useMeasuredHeight } from "@shared/lib/use-measured-height";
@@ -146,6 +148,8 @@ function UserDetailsDialogBody({
     accountPermissions.includes("REFERRALS_INVITED_ATTACH") &&
     accountPermissions.includes("REFERRALS_INVITED_ATTACH_PREVIEW");
   const [isAttachingInvited, setIsAttachingInvited] = useState(false);
+  const canPanelSync = !isDeleted && accountPermissions.includes("SUBSCRIPTIONS_USER_PANEL_CANDIDATES_VIEW");
+  const [isPanelSyncing, setIsPanelSyncing] = useState(false);
   // remounts the invited tab once someone is attached
   const [invitedVersion, setInvitedVersion] = useState(0);
   const canEditPermissions = admin !== null;
@@ -256,7 +260,7 @@ function UserDetailsDialogBody({
               </Button>
             </>
           )}
-          {(available.length > 0 || canGrant || canAttachInvited) && (
+          {(available.length > 0 || canGrant || canAttachInvited || canPanelSync) && (
             <ActionMenu
               trigger={{ label: t("users.details.actions"), icon: Settings2 }}
               items={[
@@ -265,6 +269,9 @@ function UserDetailsDialogBody({
                   : []),
                 ...(canAttachInvited
                   ? [{ label: t("referrals.attach.title"), icon: UserPlus, onClick: () => setIsAttachingInvited(true) }]
+                  : []),
+                ...(canPanelSync
+                  ? [{ label: t("userPanelSync.title"), icon: RefreshCw, onClick: () => setIsPanelSyncing(true) }]
                   : []),
                 ...(available.includes("toggleTrial")
                   ? [
@@ -331,6 +338,13 @@ function UserDetailsDialogBody({
         </div>
       )}
       {actions.dialogs}
+      {isPanelSyncing && (
+        <UserPanelSyncDialog
+          userId={user.id}
+          onApplied={() => setSubscriptionsVersion((version) => version + 1)}
+          onClose={() => setIsPanelSyncing(false)}
+        />
+      )}
       {isGranting && (
         <GrantSubscriptionDialog
           userId={user.id}

@@ -16,16 +16,17 @@ from app.core.usecase import UseCase
 from app.core.utils.time import datetime_now, truncate_to_ms
 from app.modules.plans import PlanDto, PlanRepository
 from app.modules.settings import GraceSettingsDto, SettingsRepository
-from app.modules.subscriptions.dto import SubscriptionDto
+from app.modules.subscriptions.dto import LIVE_STATUSES, SubscriptionDto
 from app.modules.subscriptions.eligibility import subscription_owner
 from app.modules.subscriptions.events import (
     SubscriptionExpiredEvent,
     SubscriptionGraceStartedEvent,
     SubscriptionStatusSyncedEvent,
 )
-from app.modules.subscriptions.grace import LIVE_STATUSES, grace_entry_allowed, grace_until_for
+from app.modules.subscriptions.grace import grace_entry_allowed, grace_until_for
 from app.modules.subscriptions.lifecycle import SubscriptionLifecycleService
 from app.modules.subscriptions.panel import (
+    drop_connections,
     panel_refused,
     panel_user_gone,
     restore,
@@ -118,6 +119,8 @@ class EnterGraceUseCase(UseCase[int, bool]):
             await self._remnawave_sdk.users.reset_user_traffic(subscription.remnawave_user_id)
         except Exception:
             logger.exception(f"Failed to reset traffic of subscription '{data}' entering grace")
+        # open connections keep the plan's squads until the client reconnects
+        await drop_connections(self._remnawave_sdk, subscription.remnawave_user_id)
         async with self._uow:
             current = await self._subscription_repository.get_by_id_for_update(data)
             # a parallel run finished it, or the row left grace meanwhile

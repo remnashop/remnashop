@@ -4,10 +4,9 @@ import { useTranslation } from "react-i18next";
 import { getBackupSettings, getBackupStats, resetBackupSettings, updateBackupSettings } from "@entities/backups/api";
 import type { BackupSettings, UpdateBackupSettingsRequest } from "@entities/backups/api";
 import { usePermissions } from "@entities/user/use-current-user";
-import { ManualRunCard } from "@pages/backups/ManualRunCard";
+import { BackupsCard } from "@pages/backups/BackupsCard";
 import { RunsCard } from "@pages/backups/RunsCard";
 import { S3SettingsCard } from "@pages/backups/S3SettingsCard";
-import { ScheduleCard } from "@pages/backups/ScheduleCard";
 import { useBackupRuns } from "@pages/backups/use-backup-runs";
 import { getErrorMessage } from "@shared/api/http";
 import { toast } from "@shared/lib/toast";
@@ -63,22 +62,20 @@ export function BackupsPage() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="grid gap-5 lg:grid-cols-2">
-        {canViewSettings && (
-          <ScheduleCard
-            stats={stats}
-            settingsState={settingsState}
-            enabled={enabled}
-            onEnabledChange={setScheduleEnabled}
-            onSave={(patch) => saveSettings("schedule", patch)}
-            onReset={() => writeSettings("reset", resetBackupSettings)}
-            busy={pending !== null}
-            saving={pending === "schedule"}
-            resetting={pending === "reset"}
-          />
-        )}
-        {(canCreateRun || canViewStats) && <ManualRunCard stats={stats} onRunStarted={runs.prepend} />}
-      </div>
+      {(canViewSettings || canCreateRun || canViewStats) && (
+        <BackupsCard
+          stats={stats}
+          onRunStarted={runs.prepend}
+          settingsState={settingsState}
+          enabled={enabled}
+          onEnabledChange={setScheduleEnabled}
+          onSave={(patch) => saveSettings("schedule", patch)}
+          onReset={() => writeSettings("reset", resetBackupSettings)}
+          busy={pending !== null}
+          saving={pending === "schedule"}
+          resetting={pending === "reset"}
+        />
+      )}
       {canViewSettings && saved && (
         <S3SettingsCard
           key={resetCount}

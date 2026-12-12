@@ -14,6 +14,10 @@ export interface AppearancePreview {
   setPreviewShaderColors: (colors: ShaderColors | null) => void;
   previewShaderEnabled: boolean | null;
   setPreviewShaderEnabled: (enabled: boolean | null) => void;
+  previewSnowEnabled: boolean | null;
+  setPreviewSnowEnabled: (enabled: boolean | null) => void;
+  previewSnowDriftsEnabled: boolean | null;
+  setPreviewSnowDriftsEnabled: (enabled: boolean | null) => void;
 }
 
 // unsaved picks from the Appearance settings form; AppearanceContext holds only saved values

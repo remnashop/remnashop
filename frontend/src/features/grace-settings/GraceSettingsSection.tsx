@@ -1,4 +1,4 @@
-import { Hourglass, Power } from "lucide-react";
+import { Hourglass } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,12 +11,12 @@ import { blockNonIntegerKeys, parseRequiredInt } from "@shared/lib/number-input"
 import { toast } from "@shared/lib/toast";
 import { useAsyncResource } from "@shared/lib/use-async-resource";
 import { ChoiceChip } from "@shared/ui/ChoiceChip";
+import { FieldHint } from "@shared/ui/FieldHint";
 import { ErrorState } from "@shared/ui/glass/EmptyState";
 import { Field } from "@shared/ui/glass/Field";
 import { Input } from "@shared/ui/glass/Input";
-import { Row } from "@shared/ui/glass/Row";
-import { Section, SectionFields, SectionRows } from "@shared/ui/glass/Section";
-import { Switch } from "@shared/ui/glass/Switch";
+import { Section, SectionFields } from "@shared/ui/glass/Section";
+import { StatusSwitch } from "@shared/ui/glass/StatusSwitch";
 import { SaveFooter } from "@shared/ui/SaveFooter";
 import { Spinner } from "@shared/ui/Spinner";
 
@@ -100,87 +100,100 @@ export function GraceSettingsSection() {
     <form onSubmit={(event) => void handleSubmit(event)}>
       <Section
         icon={Hourglass}
-        title={t("settings.grace.title")}
+        title={
+          <>
+            {t("settings.grace.title")}
+            <FieldHint text={t("settings.grace.enabledHint")} />
+          </>
+        }
         description={t("settings.grace.description")}
+        aside={
+          saved !== null && (
+            <StatusSwitch
+              checked={enabled}
+              onChange={setEnabled}
+              saved={saved.enabled}
+              disabled={!canManage}
+              label={t(saved.enabled ? "settings.grace.status.enabled" : "settings.grace.status.disabled")}
+            />
+          )
+        }
         footer={state.kind === "ready" && canManage && <SaveFooter dirty={dirty} saving={isSubmitting} />}
       >
         {state.kind === "loading" && <Spinner size="card" />}
         {state.kind === "error" && <ErrorState text={t("common.loadError")} />}
         {state.kind === "ready" && (
           <fieldset disabled={!canManage} className="contents">
-            <SectionRows>
-              <Row icon={Power} label={t("settings.grace.enabledLabel")} hint={t("settings.grace.enabledHint")}>
-                <Switch checked={enabled} onChange={setEnabled} />
-              </Row>
-            </SectionRows>
-            <SectionFields flush>
-              <PlanSquadsField
-                value={squads}
-                onChange={setSquads}
-                keepHints={{
-                  internal: t("settings.grace.internalSquadsHint"),
-                  external: t("settings.grace.externalSquadHint"),
-                }}
-              />
-              <Field
-                label={t("settings.grace.trafficLabel")}
-                htmlFor="grace-traffic"
-                error={trafficMb === undefined ? t("errors.validation.min", { min: 0 }) : undefined}
-              >
-                <div className="flex items-center gap-2">
+            <div className={`transition-opacity ${enabled ? "" : "opacity-45"}`}>
+              <SectionFields>
+                <PlanSquadsField
+                  value={squads}
+                  onChange={setSquads}
+                  keepHints={{
+                    internal: t("settings.grace.internalSquadsHint"),
+                    external: t("settings.grace.externalSquadHint"),
+                  }}
+                />
+                <Field
+                  label={t("settings.grace.trafficLabel")}
+                  htmlFor="grace-traffic"
+                  error={trafficMb === undefined ? t("errors.validation.min", { min: 0 }) : undefined}
+                >
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="grace-traffic"
+                      className="flex-1"
+                      type="number"
+                      onKeyDown={blockNonIntegerKeys}
+                      step="1"
+                      min="0"
+                      value={traffic}
+                      onChange={(event) => setTraffic(event.target.value)}
+                    />
+                    {(["MB", "GB"] as const).map((value) => (
+                      <ChoiceChip className="h-9" key={value} active={unit === value} onClick={() => setUnit(value)}>
+                        {t(`settings.grace.unit.${value}`)}
+                      </ChoiceChip>
+                    ))}
+                  </div>
+                </Field>
+                <Field label={t("plans.edit.strategyLabel")}>
+                  <div className="flex flex-wrap gap-1.5">
+                    {TRAFFIC_LIMIT_STRATEGIES.map((value) => (
+                      <ChoiceChip className="h-9" key={value} active={strategy === value} onClick={() => setStrategy(value)}>
+                        {t(`plans.edit.strategy.${value}`)}
+                      </ChoiceChip>
+                    ))}
+                  </div>
+                </Field>
+                <Field label={t("plans.edit.tagLabel")} htmlFor="grace-tag" info={t("settings.grace.tagHint")}>
                   <Input
-                    id="grace-traffic"
-                    className="flex-1"
+                    id="grace-tag"
+                    value={tag}
+                    maxLength={16}
+                    mono
+                    onChange={(event) => setTag(event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ""))}
+                  />
+                </Field>
+                <Field
+                  label={t("settings.grace.durationLabel")}
+                  htmlFor="grace-days"
+                  hint={parsedDays === 0 ? t("settings.grace.durationUnlimited") : undefined}
+                  error={parsedDays === undefined ? t("errors.validation.min", { min: 0 }) : undefined}
+                >
+                  <Input
+                    id="grace-days"
                     type="number"
                     onKeyDown={blockNonIntegerKeys}
                     step="1"
                     min="0"
-                    value={traffic}
-                    onChange={(event) => setTraffic(event.target.value)}
+                    suffix={t("common.daysSuffix")}
+                    value={days}
+                    onChange={(event) => setDays(event.target.value)}
                   />
-                  {(["MB", "GB"] as const).map((value) => (
-                    <ChoiceChip className="h-9" key={value} active={unit === value} onClick={() => setUnit(value)}>
-                      {t(`settings.grace.unit.${value}`)}
-                    </ChoiceChip>
-                  ))}
-                </div>
-              </Field>
-              <Field label={t("plans.edit.strategyLabel")}>
-                <div className="flex flex-wrap gap-1.5">
-                  {TRAFFIC_LIMIT_STRATEGIES.map((value) => (
-                    <ChoiceChip className="h-9" key={value} active={strategy === value} onClick={() => setStrategy(value)}>
-                      {t(`plans.edit.strategy.${value}`)}
-                    </ChoiceChip>
-                  ))}
-                </div>
-              </Field>
-              <Field label={t("plans.edit.tagLabel")} htmlFor="grace-tag" info={t("settings.grace.tagHint")}>
-                <Input
-                  id="grace-tag"
-                  value={tag}
-                  maxLength={16}
-                  mono
-                  onChange={(event) => setTag(event.target.value.toUpperCase().replace(/[^A-Z0-9_]/g, ""))}
-                />
-              </Field>
-              <Field
-                label={t("settings.grace.durationLabel")}
-                htmlFor="grace-days"
-                hint={parsedDays === 0 ? t("settings.grace.durationUnlimited") : undefined}
-                error={parsedDays === undefined ? t("errors.validation.min", { min: 0 }) : undefined}
-              >
-                <Input
-                  id="grace-days"
-                  type="number"
-                  onKeyDown={blockNonIntegerKeys}
-                  step="1"
-                  min="0"
-                  suffix={t("common.daysSuffix")}
-                  value={days}
-                  onChange={(event) => setDays(event.target.value)}
-                />
-              </Field>
-            </SectionFields>
+                </Field>
+              </SectionFields>
+            </div>
           </fieldset>
         )}
       </Section>

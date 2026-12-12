@@ -6,7 +6,14 @@ from typing import Optional
 
 from app.core.constants import DEFAULT_PAGE_SIZE, REMNASHOP_PREFIX, WEB_PREFIX, ZERO_AMOUNT
 from app.core.dto import BaseDto, TimestampMixin
-from app.core.enums import AdLinkChannel, Locale, RegistrationSource, Role, UpperStrEnum
+from app.core.enums import (
+    AdLinkChannel,
+    Locale,
+    PurchaseChannel,
+    RegistrationSource,
+    Role,
+    UpperStrEnum,
+)
 from app.core.security.permissions import Permission
 from app.core.utils.http import describe_user_agent
 from app.modules.blacklist import BlacklistKind, BlacklistOriginDto
@@ -28,6 +35,7 @@ class UserSort(StrEnum):
     NAME = "name"
     CHANNELS = "channels"
     SUBSCRIPTIONS = "subscriptions"
+    LAST_SEEN = "last_seen"
 
 
 class DeletedFilter(StrEnum):
@@ -73,6 +81,8 @@ class UserDto(BaseDto, TimestampMixin):
     notifications_seen_at: Optional[datetime] = None
     notifications_cleared_at: Optional[datetime] = None
     notification_channels: Optional[dict[str, list[str]]] = None
+    last_seen_at: Optional[datetime] = None
+    last_seen_channel: Optional[PurchaseChannel] = None
     deleted_at: Optional[datetime] = None
 
     @property
@@ -385,6 +395,9 @@ class RegisterTelegramUserDto:
     referral_code: Optional[str] = None
     channel: AdLinkChannel = AdLinkChannel.BOT
     snapshot: Optional[RegistrationSnapshotDto] = None
+    # a message or button in the bot; a cabinet sign-in leaves it to the
+    # cabinet's own requests
+    seen_in_bot: bool = False
 
 
 @dataclass(frozen=True, kw_only=True)

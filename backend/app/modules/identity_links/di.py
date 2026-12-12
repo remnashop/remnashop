@@ -4,7 +4,10 @@ from app.modules.identity_links.email_codes import LinkEmailCodeStore
 from app.modules.identity_links.linker import IdentityLinker
 from app.modules.identity_links.merge_tokens import MergeTokenStore
 from app.modules.identity_links.usecases import (
+    AnswerTelegramLinkUseCase,
+    CheckTelegramLinkUseCase,
     ConfirmMergeUseCase,
+    DescribeTelegramLinkUseCase,
     ListIdentitiesUseCase,
     OAuthLinkAuthorizeUseCase,
     OAuthLinkCallbackUseCase,
@@ -20,7 +23,10 @@ class IdentityLinksProvider(Provider):
     scope = Scope.REQUEST
 
     use_cases = provide_all(
+        AnswerTelegramLinkUseCase,
+        CheckTelegramLinkUseCase,
         ConfirmMergeUseCase,
+        DescribeTelegramLinkUseCase,
         ListIdentitiesUseCase,
         OAuthLinkAuthorizeUseCase,
         OAuthLinkCallbackUseCase,

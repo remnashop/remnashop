@@ -190,6 +190,10 @@ async def update_bot_requirements(
             channel_id=payload.channel_id,
             channel_url=str(payload.channel_url) if payload.channel_url else None,
             trial_channel_guard=payload.trial_channel_guard,
+            trial_captcha_enabled=payload.trial_captcha_enabled,
+            trial_captcha_mode=payload.trial_captcha_mode,
+            revoke_trial_on_channel_leave=payload.revoke_trial_on_channel_leave,
+            revoke_trial_on_bot_block=payload.revoke_trial_on_bot_block,
         ),
     )
     return BotRequirementsResponse.model_validate(settings, from_attributes=True)
@@ -321,6 +325,7 @@ async def update_cabinet_auth_settings(
             email_required=payload.email_required,
             captcha_enabled=payload.captcha_enabled,
             captcha_provider=payload.captcha_provider,
+            captcha_mode=payload.captcha_mode,
             captcha_site_key=payload.captcha_site_key,
             captcha_secret_key=payload.captcha_secret_key,
         ),
@@ -535,6 +540,8 @@ async def update_appearance_settings(
             shader_base=payload.shader_base,
             shader_tones=payload.shader_tones,
             shader_enabled=payload.shader_enabled,
+            snow_enabled=payload.snow_enabled,
+            snow_drifts_enabled=payload.snow_drifts_enabled,
         ),
     )
     return AppearanceResponse.model_validate(settings, from_attributes=True)

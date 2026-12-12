@@ -15,6 +15,9 @@ def _card(**kwargs: object) -> str:
     runner = hub.get_translator_by_locale(Locale.EN.value)
     args: dict[str, object] = {
         "plan_name": "Pro",
+        "plan_icon": "",
+        "has_plan_icon": 0,
+        "plan_label": "Pro",
         "status": SubscriptionStatus.ACTIVE.value,
         "is_trial": 0,
         "expire_at": "01.01.2027",
@@ -48,6 +51,9 @@ def _rendered(**kwargs: object) -> str:
     hub = build_translator_hub([Locale.EN], {Locale.EN: text}, Locale.EN)
     args: dict[str, object] = {
         "plan_name": "Pro",
+        "plan_icon": "",
+        "has_plan_icon": 0,
+        "plan_label": "Pro",
         "status": SubscriptionStatus.ACTIVE.value,
         "is_trial": 0,
         "expire_at": "01.01.2027",
@@ -62,8 +68,16 @@ def _rendered(**kwargs: object) -> str:
 
 
 def test_card_names_a_trial() -> None:
-    assert _rendered(is_trial=1).startswith("<b>🎁 Trial subscription · Pro</b>")
-    assert _rendered().startswith("<b>💳 Subscription · Pro</b>")
+    assert _rendered(is_trial=1).startswith("<b>🎁 Trial subscription</b>")
+    assert "Pro" not in _rendered(is_trial=1).split("\n")[0]
+
+
+def test_card_puts_the_plan_icon_before_the_title() -> None:
+    icon = TrustedHtml('<tg-emoji emoji-id="1">📦</tg-emoji>')
+    assert _rendered(plan_icon=icon, has_plan_icon=1, plan_label="Pro").startswith(
+        '<b><tg-emoji emoji-id="1">📦</tg-emoji> Subscription: Pro</b>'
+    )
+    assert _rendered(has_plan_icon=0, plan_label="Pro").startswith("<b>💳 Subscription: Pro</b>")
 
 
 def test_card_carries_the_auto_renewal_block_as_a_variable() -> None:

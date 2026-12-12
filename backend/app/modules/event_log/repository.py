@@ -2,7 +2,20 @@ import builtins
 from datetime import datetime
 from typing import Optional, cast
 
-from sqlalchemy import ColumnElement, CursorResult, and_, delete, func, or_, select, update
+from sqlalchemy import (
+    ARRAY,
+    ColumnElement,
+    CursorResult,
+    String,
+    and_,
+    any_,
+    delete,
+    func,
+    literal,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -79,6 +92,22 @@ class EventLogRepository:
             user_id,
             or_(EventLogEntry.actor_id == user_id, EventLogEntry.target_id == user_id),
         )
+
+    async def last_occurred_by_payload_value(
+        self, event_types: frozenset[str], key: str, values: builtins.list[str]
+    ) -> dict[tuple[str, str], datetime]:
+        """Newest occurred_at per (event type, payload[key]) among the given values."""
+        value = EventLogEntry.payload[key].astext
+        stmt = (
+            select(EventLogEntry.event_type, value, func.max(EventLogEntry.occurred_at))
+            .where(
+                EventLogEntry.event_type.in_(event_types),
+                value == any_(literal(values, ARRAY(String))),
+            )
+            .group_by(EventLogEntry.event_type, value)
+        )
+        rows = (await self.session.execute(stmt)).all()
+        return {(event_type, name): at for event_type, name, at in rows}
 
     async def get_by_id(self, entry_id: int) -> EventLogEntryDto:
         row = await self.session.get(EventLogEntry, entry_id)

@@ -14,6 +14,9 @@ from app.modules.notifications.subscribers import (
 )
 from app.modules.oauth.subscribers import register_subscribers as register_oauth_subscribers
 from app.modules.referrals.subscribers import register_subscribers as register_referral_subscribers
+from app.modules.subscriptions.subscribers import (
+    register_subscribers as register_subscription_subscribers,
+)
 from app.modules.transactions.subscribers import (
     register_subscribers as register_transaction_subscribers,
 )
@@ -29,4 +32,5 @@ def register_all_subscribers(bus: EventBus) -> None:
     register_customer_notification_subscribers(bus)
     register_notification_subscribers(bus)
     register_transaction_subscribers(bus)
+    register_subscription_subscribers(bus)
     logger.debug(f"Event bus ready: {bus.handler_count} handler(s) registered")

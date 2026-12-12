@@ -989,6 +989,28 @@
             "title": "Language",
             "type": "string"
           },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "last_seen_channel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PurchaseChannel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "login": {
             "anyOf": [
               {
@@ -1109,6 +1131,8 @@
           "bonus_days",
           "is_trial_available",
           "created_at",
+          "last_seen_at",
+          "last_seen_channel",
           "deleted_at",
           "email_undeliverable_at",
           "permission_grants",
@@ -1254,6 +1278,28 @@
             "title": "Language",
             "type": "string"
           },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "last_seen_channel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PurchaseChannel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "login": {
             "anyOf": [
               {
@@ -1374,6 +1420,8 @@
           "bonus_days",
           "is_trial_available",
           "created_at",
+          "last_seen_at",
+          "last_seen_channel",
           "deleted_at",
           "email_undeliverable_at",
           "permission_grants",
@@ -1864,6 +1912,14 @@
               }
             ],
             "title": "Shader Tones"
+          },
+          "snow_drifts_enabled": {
+            "title": "Snow Drifts Enabled",
+            "type": "boolean"
+          },
+          "snow_enabled": {
+            "title": "Snow Enabled",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1872,6 +1928,8 @@
           "shader_base",
           "shader_tones",
           "shader_enabled",
+          "snow_enabled",
+          "snow_drifts_enabled",
           "has_logo",
           "has_favicon",
           "has_app_icon"
@@ -2015,6 +2073,8 @@
           "panel_unavailable",
           "node_offline",
           "gateway_failures",
+          "signup_surge",
+          "trial_surge",
           "smtp_failed",
           "backup_failed",
           "backup_overdue",
@@ -2699,6 +2759,18 @@
         "title": "BlacklistResponse",
         "type": "object"
       },
+      "BlacklistSettingsResponse": {
+        "properties": {
+          "subscription_action": {
+            "$ref": "#/components/schemas/BlacklistSubscriptionAction"
+          }
+        },
+        "required": [
+          "subscription_action"
+        ],
+        "title": "BlacklistSettingsResponse",
+        "type": "object"
+      },
       "BlacklistSourceListResponse": {
         "properties": {
           "items": {
@@ -2784,6 +2856,15 @@
         ],
         "title": "BlacklistSourceResponse",
         "type": "object"
+      },
+      "BlacklistSubscriptionAction": {
+        "enum": [
+          "NONE",
+          "DISABLE",
+          "DELETE"
+        ],
+        "title": "BlacklistSubscriptionAction",
+        "type": "string"
       },
       "BonusDaysBalanceResponse": {
         "properties": {
@@ -2931,6 +3012,21 @@
             ],
             "title": "Channel Url"
           },
+          "revoke_trial_on_bot_block": {
+            "title": "Revoke Trial On Bot Block",
+            "type": "boolean"
+          },
+          "revoke_trial_on_channel_leave": {
+            "title": "Revoke Trial On Channel Leave",
+            "type": "boolean"
+          },
+          "trial_captcha_enabled": {
+            "title": "Trial Captcha Enabled",
+            "type": "boolean"
+          },
+          "trial_captcha_mode": {
+            "$ref": "#/components/schemas/CaptchaMode"
+          },
           "trial_channel_guard": {
             "title": "Trial Channel Guard",
             "type": "boolean"
@@ -2940,7 +3036,11 @@
           "channel_required",
           "channel_id",
           "channel_url",
-          "trial_channel_guard"
+          "trial_channel_guard",
+          "trial_captcha_enabled",
+          "trial_captcha_mode",
+          "revoke_trial_on_channel_leave",
+          "revoke_trial_on_bot_block"
         ],
         "title": "BotRequirementsResponse",
         "type": "object"
@@ -4234,6 +4334,9 @@
             "title": "Captcha Enabled",
             "type": "boolean"
           },
+          "captcha_mode": {
+            "$ref": "#/components/schemas/CaptchaMode"
+          },
           "captcha_provider": {
             "$ref": "#/components/schemas/CaptchaProvider"
           },
@@ -4297,6 +4400,7 @@
           "email_required",
           "captcha_enabled",
           "captcha_provider",
+          "captcha_mode",
           "captcha_site_key",
           "is_captcha_configured"
         ],
@@ -4509,6 +4613,14 @@
         "title": "CabinetSettingsResponse",
         "type": "object"
       },
+      "CaptchaMode": {
+        "enum": [
+          "ALWAYS",
+          "SURGE"
+        ],
+        "title": "CaptchaMode",
+        "type": "string"
+      },
       "CaptchaProvider": {
         "enum": [
           "TURNSTILE",
@@ -4605,6 +4717,14 @@
             "title": "Final Price",
             "type": "string"
           },
+          "method_markup_percent": {
+            "title": "Method Markup Percent",
+            "type": "string"
+          },
+          "min_amount_raise": {
+            "title": "Min Amount Raise",
+            "type": "string"
+          },
           "plan_discount_percent": {
             "title": "Plan Discount Percent",
             "type": "integer"
@@ -4618,7 +4738,9 @@
           "discount_percent",
           "discount_source",
           "final_price",
-          "currency"
+          "currency",
+          "method_markup_percent",
+          "min_amount_raise"
         ],
         "title": "CheckoutQuoteResponse",
         "type": "object"
@@ -6209,10 +6331,6 @@
           "currency": {
             "$ref": "#/components/schemas/Currency"
           },
-          "min_amount": {
-            "title": "Min Amount",
-            "type": "string"
-          },
           "rate": {
             "title": "Rate",
             "type": "string"
@@ -6225,8 +6343,7 @@
           "currency",
           "rate",
           "rounding_mode",
-          "charm_ending",
-          "min_amount"
+          "charm_ending"
         ],
         "title": "CurrencyRateResponse",
         "type": "object"
@@ -7926,6 +8043,7 @@
           "EMAIL_CODE_EXPIRED",
           "DEEPLINK_EXPIRED",
           "DEEPLINK_OTHER_BROWSER",
+          "DEEPLINK_DECLINED",
           "EMAIL_CODE_INVALID",
           "EMAIL_NOT_CONFIGURED",
           "EMAIL_SIGN_IN_ENABLED",
@@ -7938,6 +8056,7 @@
           "EVENT_LOG_ENTRY_NOT_FOUND",
           "FLUENT_SYNTAX_INVALID",
           "FREE_DURATION_NOT_RENEWABLE",
+          "GATEWAY_CABINET_UNSUPPORTED",
           "GATEWAY_CURRENCY_INVALID",
           "GATEWAY_CURRENCY_UNSUPPORTED",
           "GATEWAY_EMAIL_REQUIRED",
@@ -7946,6 +8065,7 @@
           "GATEWAY_FIELD_OUT_OF_RANGE",
           "GATEWAY_NOTICE_AFTER_CHARGE",
           "GATEWAY_FIELD_UNKNOWN",
+          "GATEWAY_MIN_AMOUNT_INVALID",
           "GATEWAY_FIELD_INVALID_CHOICE",
           "GATEWAY_RECOMMENDED_METHOD_INVALID",
           "GATEWAY_NOT_AVAILABLE",
@@ -8009,6 +8129,9 @@
           "OAUTH_STATE_INVALID",
           "OWNER_ALREADY_EXISTS",
           "PANEL_SYNC_RUNNING",
+          "PANEL_USER_ALREADY_LINKED",
+          "PANEL_USER_NOT_FOUND",
+          "PANEL_USER_TOO_RECENT",
           "PASSKEYS_DISABLED",
           "PASSKEYS_NOT_CONFIGURED",
           "PASSKEY_CHALLENGE_EXPIRED",
@@ -8061,6 +8184,7 @@
           "PROMOCODE_NEW_USERS_ONLY",
           "PROMOCODE_NOT_AVAILABLE",
           "PROMOCODE_NOT_FOUND",
+          "PROMOCODE_ONE_PURCHASE_ONLY",
           "PROMOCODE_PLAN_NOT_ALLOWED",
           "PROMOCODE_PLANS_NOT_APPLICABLE",
           "PROMOCODE_REWARD_ADDON_REQUIRED",
@@ -8793,7 +8917,8 @@
               "boolean",
               "url",
               "choice",
-              "ordered_choices"
+              "ordered_choices",
+              "amount"
             ],
             "title": "Kind",
             "type": "string"
@@ -8946,6 +9071,16 @@
             "title": "Cabinet Enabled",
             "type": "boolean"
           },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "defaults": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Defaults",
+            "type": "object"
+          },
           "flags": {
             "additionalProperties": {
               "type": "boolean"
@@ -9009,7 +9144,9 @@
           "telegram_enabled",
           "cabinet_enabled",
           "is_recommended",
-          "recommended_method"
+          "recommended_method",
+          "currency",
+          "defaults"
         ],
         "title": "GatewayResponse",
         "type": "object"
@@ -9951,10 +10088,15 @@
           "expires_in": {
             "title": "Expires In",
             "type": "integer"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
           }
         },
         "required": [
           "bot_url",
+          "token",
           "expires_in"
         ],
         "title": "LinkDeeplinkResponse",
@@ -10033,6 +10175,24 @@
         "title": "LinkOAuthCallbackRequest",
         "type": "object"
       },
+      "LinkPanelUserRequest": {
+        "properties": {
+          "remnawave_user_id": {
+            "title": "Remnawave User Id",
+            "type": "integer"
+          },
+          "respect_subscription_limit": {
+            "default": true,
+            "title": "Respect Subscription Limit",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "remnawave_user_id"
+        ],
+        "title": "LinkPanelUserRequest",
+        "type": "object"
+      },
       "LinkResultResponse": {
         "properties": {
           "expires_in": {
@@ -10084,6 +10244,50 @@
           "other"
         ],
         "title": "LinkResultResponse",
+        "type": "object"
+      },
+      "LinkTelegramCheckRequest": {
+        "properties": {
+          "token": {
+            "maxLength": 128,
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "LinkTelegramCheckRequest",
+        "type": "object"
+      },
+      "LinkTelegramCheckResponse": {
+        "properties": {
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkResultResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "result"
+        ],
+        "title": "LinkTelegramCheckResponse",
+        "type": "object"
+      },
+      "LinkTelegramDeeplinkRequest": {
+        "properties": {
+          "confirm_in_bot": {
+            "default": false,
+            "title": "Confirm In Bot",
+            "type": "boolean"
+          }
+        },
+        "title": "LinkTelegramDeeplinkRequest",
         "type": "object"
       },
       "LinkTelegramSignInRequest": {
@@ -10884,7 +11088,11 @@
             "title": "Is Disabled",
             "type": "boolean"
           },
-          "last_status_change": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "offline_since": {
             "anyOf": [
               {
                 "format": "date-time",
@@ -10894,11 +11102,7 @@
                 "type": "null"
               }
             ],
-            "title": "Last Status Change"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
+            "title": "Offline Since"
           },
           "traffic_used_bytes": {
             "anyOf": [
@@ -10923,7 +11127,7 @@
           "is_disabled",
           "users_online",
           "traffic_used_bytes",
-          "last_status_change"
+          "offline_since"
         ],
         "title": "NodeCardResponse",
         "type": "object"
@@ -12095,6 +12299,131 @@
         "title": "OwnTransactionResponse",
         "type": "object"
       },
+      "PanelCandidateResponse": {
+        "properties": {
+          "device_limit": {
+            "title": "Device Limit",
+            "type": "integer"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "expire_at": {
+            "format": "date-time",
+            "title": "Expire At",
+            "type": "string"
+          },
+          "linked_subscription_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked Subscription Id"
+          },
+          "linked_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Linked User Id"
+          },
+          "matched_by": {
+            "items": {
+              "$ref": "#/components/schemas/PanelMatch"
+            },
+            "title": "Matched By",
+            "type": "array"
+          },
+          "plan_name": {
+            "title": "Plan Name",
+            "type": "string"
+          },
+          "remnawave_user_id": {
+            "title": "Remnawave User Id",
+            "type": "integer"
+          },
+          "state": {
+            "$ref": "#/components/schemas/PanelCandidateState"
+          },
+          "status": {
+            "$ref": "#/components/schemas/SubscriptionStatus"
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag"
+          },
+          "telegram_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Id"
+          },
+          "traffic_limit": {
+            "title": "Traffic Limit",
+            "type": "integer"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "remnawave_user_id",
+          "username",
+          "status",
+          "expire_at",
+          "traffic_limit",
+          "device_limit",
+          "tag",
+          "telegram_id",
+          "email",
+          "matched_by",
+          "state",
+          "linked_user_id",
+          "linked_subscription_id",
+          "plan_name"
+        ],
+        "title": "PanelCandidateResponse",
+        "type": "object"
+      },
+      "PanelCandidateState": {
+        "enum": [
+          "FREE",
+          "RECENT",
+          "LINKED_ELSEWHERE",
+          "LINKED_HERE"
+        ],
+        "title": "PanelCandidateState",
+        "type": "string"
+      },
       "PanelConfigListResponse": {
         "properties": {
           "items": {
@@ -12169,6 +12498,15 @@
         ],
         "title": "PanelFieldDiffResponse",
         "type": "object"
+      },
+      "PanelMatch": {
+        "enum": [
+          "TELEGRAM_ID",
+          "EMAIL",
+          "MANUAL"
+        ],
+        "title": "PanelMatch",
+        "type": "string"
       },
       "PanelSquadListResponse": {
         "properties": {
@@ -12905,6 +13243,9 @@
           "SUBSCRIPTIONS_PANEL_SYNC_FROM",
           "SUBSCRIPTIONS_PANEL_SYNC_TO",
           "SUBSCRIPTIONS_PANEL_MISSING_SQUADS_VIEW",
+          "SUBSCRIPTIONS_USER_PANEL_CANDIDATES_VIEW",
+          "SUBSCRIPTIONS_PANEL_USER_LOOKUP",
+          "SUBSCRIPTIONS_LINK_PANEL_USER",
           "ADDONS_VIEW",
           "ADDONS_DETAIL_VIEW",
           "ADDONS_CREATE",
@@ -12989,6 +13330,8 @@
           "BLACKLIST_SOURCE_UPDATE",
           "BLACKLIST_SYNC",
           "BLACKLIST_MATCHES_VIEW",
+          "BLACKLIST_SETTINGS_VIEW",
+          "BLACKLIST_SETTINGS_UPDATE",
           "USERS_BLOCK",
           "USERS_EMAIL_UNDELIVERABLE_CLEAR",
           "USERS_BOT_MENU_RESET",
@@ -13320,6 +13663,17 @@
             "title": "Discount Percent",
             "type": "integer"
           },
+          "discount_purchase_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Purchase Limit"
+          },
           "discount_starts_at": {
             "anyOf": [
               {
@@ -13461,6 +13815,7 @@
           "discount_percent",
           "discount_starts_at",
           "discount_ends_at",
+          "discount_purchase_limit",
           "durations",
           "translations"
         ],
@@ -13815,18 +14170,6 @@
           "currency": {
             "$ref": "#/components/schemas/Currency"
           },
-          "min_amount": {
-            "anyOf": [
-              {
-                "exclusiveMinimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Min Amount"
-          },
           "rate": {
             "anyOf": [
               {
@@ -13846,8 +14189,7 @@
         "required": [
           "currency",
           "rate",
-          "rounding_mode",
-          "min_amount"
+          "rounding_mode"
         ],
         "title": "PreviewRateChangeRequest",
         "type": "object"
@@ -14162,7 +14504,8 @@
           "NEW",
           "EXISTING",
           "INVITED",
-          "ALLOWED"
+          "ALLOWED",
+          "ONE_PURCHASE"
         ],
         "title": "PromocodeAvailability",
         "type": "string"
@@ -19967,6 +20310,10 @@
             "title": "Method Markup Percent",
             "type": "string"
           },
+          "min_amount_raise": {
+            "title": "Min Amount Raise",
+            "type": "string"
+          },
           "payment_method": {
             "anyOf": [
               {
@@ -20064,6 +20411,7 @@
           "plan_discount_percent",
           "markup_percent",
           "method_markup_percent",
+          "min_amount_raise",
           "final_price",
           "change_credit",
           "customer_email",
@@ -20935,6 +21283,28 @@
               }
             ],
             "title": "Shader Tones"
+          },
+          "snow_drifts_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snow Drifts Enabled"
+          },
+          "snow_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Snow Enabled"
           }
         },
         "title": "UpdateAppearanceRequest",
@@ -21092,6 +21462,18 @@
         "title": "UpdateBackupSettingsRequest",
         "type": "object"
       },
+      "UpdateBlacklistSettingsRequest": {
+        "properties": {
+          "subscription_action": {
+            "$ref": "#/components/schemas/BlacklistSubscriptionAction"
+          }
+        },
+        "required": [
+          "subscription_action"
+        ],
+        "title": "UpdateBlacklistSettingsRequest",
+        "type": "object"
+      },
       "UpdateBotCommandsRequest": {
         "properties": {
           "commands": {
@@ -21162,6 +21544,37 @@
               }
             ],
             "title": "Channel Url"
+          },
+          "revoke_trial_on_bot_block": {
+            "default": false,
+            "title": "Revoke Trial On Bot Block",
+            "type": "boolean"
+          },
+          "revoke_trial_on_channel_leave": {
+            "default": false,
+            "title": "Revoke Trial On Channel Leave",
+            "type": "boolean"
+          },
+          "trial_captcha_enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Captcha Enabled"
+          },
+          "trial_captcha_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptchaMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "trial_channel_guard": {
             "default": false,
@@ -21238,6 +21651,16 @@
               }
             ],
             "title": "Captcha Enabled"
+          },
+          "captcha_mode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaptchaMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "captcha_provider": {
             "anyOf": [
@@ -21402,18 +21825,6 @@
             ],
             "title": "Charm Ending"
           },
-          "min_amount": {
-            "anyOf": [
-              {
-                "exclusiveMinimum": 0.0,
-                "type": "number"
-              },
-              {
-                "type": "string"
-              }
-            ],
-            "title": "Min Amount"
-          },
           "rate": {
             "anyOf": [
               {
@@ -21432,8 +21843,7 @@
         },
         "required": [
           "rate",
-          "rounding_mode",
-          "min_amount"
+          "rounding_mode"
         ],
         "title": "UpdateCurrencyRateRequest",
         "type": "object"
@@ -22264,6 +22674,18 @@
             "minimum": 0.0,
             "title": "Discount Percent",
             "type": "integer"
+          },
+          "discount_purchase_limit": {
+            "anyOf": [
+              {
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discount Purchase Limit"
           },
           "discount_starts_at": {
             "anyOf": [
@@ -23143,6 +23565,28 @@
             "title": "Language",
             "type": "string"
           },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "last_seen_channel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PurchaseChannel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "limited_subscriptions": {
             "title": "Limited Subscriptions",
             "type": "integer"
@@ -23246,6 +23690,8 @@
           "bonus_days",
           "is_trial_available",
           "created_at",
+          "last_seen_at",
+          "last_seen_channel",
           "deleted_at",
           "email_undeliverable_at",
           "active_subscriptions",
@@ -23364,6 +23810,46 @@
           "total"
         ],
         "title": "UserPageResponse",
+        "type": "object"
+      },
+      "UserPanelCandidatesResponse": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/PanelCandidateResponse"
+            },
+            "title": "Candidates",
+            "type": "array"
+          },
+          "subscriptions": {
+            "items": {
+              "$ref": "#/components/schemas/UserPanelSubscriptionResponse"
+            },
+            "title": "Subscriptions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "subscriptions",
+          "candidates"
+        ],
+        "title": "UserPanelCandidatesResponse",
+        "type": "object"
+      },
+      "UserPanelSubscriptionResponse": {
+        "properties": {
+          "diff": {
+            "$ref": "#/components/schemas/SubscriptionPanelDiffResponse"
+          },
+          "subscription": {
+            "$ref": "#/components/schemas/SubscriptionResponse"
+          }
+        },
+        "required": [
+          "subscription",
+          "diff"
+        ],
+        "title": "UserPanelSubscriptionResponse",
         "type": "object"
       },
       "UserPromocodeActivationPageResponse": {
@@ -23537,6 +24023,28 @@
             "title": "Language",
             "type": "string"
           },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "last_seen_channel": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PurchaseChannel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "login": {
             "anyOf": [
               {
@@ -23636,6 +24144,8 @@
           "bonus_days",
           "is_trial_available",
           "created_at",
+          "last_seen_at",
+          "last_seen_channel",
           "deleted_at",
           "email_undeliverable_at"
         ],
@@ -23649,7 +24159,8 @@
           "discount",
           "name",
           "channels",
-          "subscriptions"
+          "subscriptions",
+          "last_seen"
         ],
         "title": "UserSort",
         "type": "string"

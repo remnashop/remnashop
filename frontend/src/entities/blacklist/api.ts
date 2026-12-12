@@ -7,8 +7,24 @@ export type Blacklist = ApiSchema<"BlacklistResponse">;
 
 export type BlacklistSource = ApiSchema<"BlacklistSourceResponse">;
 
+export type BlacklistSettings = ApiSchema<"BlacklistSettingsResponse">;
+
+export type BlacklistSubscriptionAction = ApiSchema<"BlacklistSubscriptionAction">;
+
 export function getBlacklist(signal?: AbortSignal): Promise<Blacklist> {
   return apiGet<Blacklist>("/blacklist", signal);
+}
+
+export function getBlacklistSettings(signal?: AbortSignal): Promise<BlacklistSettings> {
+  return apiGet<BlacklistSettings>("/blacklist/settings", signal);
+}
+
+export function updateBlacklistSettings(
+  subscriptionAction: BlacklistSubscriptionAction,
+): Promise<BlacklistSettings> {
+  return apiPatch<BlacklistSettings, ApiSchema<"UpdateBlacklistSettingsRequest">>("/blacklist/settings", {
+    subscription_action: subscriptionAction,
+  });
 }
 
 function entryPath(kind: BlacklistKind, value: string): string {

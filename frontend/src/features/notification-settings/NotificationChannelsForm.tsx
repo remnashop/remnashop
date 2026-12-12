@@ -125,7 +125,13 @@ export function NotificationChannelsForm() {
   };
 
   const pushStatus = (data: NotificationChannels) => {
-    if (!data.is_push_configured) return t("profile.notifications.push.notConfigured");
+    if (!data.is_push_configured)
+      return (
+        <span className="flex items-center gap-1.5 text-warning">
+          <span className="size-1.5 rounded-full bg-current" />
+          {t("profile.notifications.push.notConfigured")}
+        </span>
+      );
     if (support === "ios-needs-install") return t("profile.notifications.push.iosInstall");
     if (support === "unsupported") return t("profile.notifications.push.unsupported");
     return null;

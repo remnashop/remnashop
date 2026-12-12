@@ -2,7 +2,9 @@ from datetime import datetime, timezone
 from typing import Final
 
 import pytest
+from sqlalchemy import update
 
+from app.core.db.models.backup_run import BackupRun
 from app.core.db.uow import UnitOfWork
 from app.core.enums import BackupKind, BackupRunStatus
 from app.core.exceptions import NotFoundError
@@ -194,4 +196,23 @@ async def test_count_by_status_sums_only_completed_sizes(
         await backup_repository.mark_failed(failed.id, error="boom")
         await backup_repository.create_run(CreateBackupRunDto(kind=BackupKind.ASSETS))
 
-    assert await backup_repository.count_by_status() == (2, 1, 350)
+    since = datetime(2000, 1, 1, tzinfo=timezone.utc)
+    assert await backup_repository.count_by_status(failed_since=since) == (2, 1, 350)
+
+
+async def test_count_by_status_skips_failures_before_the_window(
+    backup_repository: BackupRepository, uow: UnitOfWork
+) -> None:
+    async with uow:
+        old = await backup_repository.create_run(CreateBackupRunDto(kind=BackupKind.DATABASE))
+        await backup_repository.mark_failed(old.id, error="old")
+        await backup_repository.session.execute(
+            update(BackupRun)
+            .where(BackupRun.id == old.id)
+            .values(finished_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+        )
+        recent = await backup_repository.create_run(CreateBackupRunDto(kind=BackupKind.DATABASE))
+        await backup_repository.mark_failed(recent.id, error="recent")
+
+    since = datetime(2026, 1, 2, tzinfo=timezone.utc)
+    assert await backup_repository.count_by_status(failed_since=since) == (0, 1, 0)

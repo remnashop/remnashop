@@ -8,6 +8,7 @@ from remnapy import RemnawaveSDK
 from remnapy.exceptions import ApiErrorResponse
 from remnapy.exceptions import NotFoundError as RemnawaveNotFoundError
 from remnapy.models import UserResponseDto
+from remnapy.models.users import ResolveUserRequestBodyDto
 
 from app.core.config import AppConfig
 from app.core.constants import GB_TO_BYTES
@@ -923,3 +924,71 @@ async def test_sync_from_panel_fills_a_missing_reset_anchor_without_counting_it(
     stored = await subscription_repository.get_by_id(row.id)
     assert stored.panel_created_at is not None
     assert stored.panel_created_at.isoformat()[:19] == created[:19]
+
+
+async def test_import_snapshot_takes_the_single_tagged_plan(
+    plan_repository: PlanRepository,
+) -> None:
+    plan = await plan_repository.create(
+        CreatePlanDto(
+            public_code="snap-vip",
+            name="VIP",
+            type=PlanType.BOTH,
+            traffic_limit=10,
+            device_limit=1,
+            tag="SNAP_VIP",
+        )
+    )
+    user = UserResponseDto.model_validate(_panel_user(91_001, tag="SNAP_VIP"))
+    snapshot = panel_sync.import_snapshot(user, [plan])
+    assert snapshot.plan_id == plan.id
+    assert snapshot.name == "VIP"
+
+
+async def test_import_snapshot_is_imported_without_a_unique_tag(
+    plan_repository: PlanRepository,
+) -> None:
+    plans = [
+        await plan_repository.create(
+            CreatePlanDto(
+                public_code=f"snap-twin-{n}",
+                name=f"Twin {n}",
+                type=PlanType.BOTH,
+                traffic_limit=10,
+                device_limit=1,
+                tag="TWIN",
+            )
+        )
+        for n in range(2)
+    ]
+    user = UserResponseDto.model_validate(_panel_user(91_002, tag="TWIN"))
+    snapshot = panel_sync.import_snapshot(user, plans)
+    assert snapshot.plan_id == 0
+    assert snapshot.public_code == "imported"
+
+
+def test_recent_panel_user_is_within_an_hour() -> None:
+    now = datetime_now()
+    young = UserResponseDto.model_validate(
+        _panel_user(91_003, createdAt=(now - timedelta(minutes=59)).isoformat())
+    )
+    old = UserResponseDto.model_validate(
+        _panel_user(91_004, createdAt=(now - timedelta(minutes=61)).isoformat())
+    )
+    assert panel_sync.is_recent_panel_user(young, now) is True
+    assert panel_sync.is_recent_panel_user(old, now) is False
+
+
+async def test_fake_stream_filters_by_telegram_id_and_email(
+    remnawave_sdk: RemnawaveSDK, remnawave_store: FakeUserStore
+) -> None:
+    remnawave_store[91_005] = _panel_user(91_005, telegramId=555, email="a@example.com")
+    remnawave_store[91_006] = _panel_user(91_006, telegramId=556)
+    by_tg = await remnawave_sdk.users.get_users_stream(telegram_id="555")
+    by_email = await remnawave_sdk.users.get_users_stream(email="a@example.com")
+    assert [user.id for user in by_tg.users] == [91_005]
+    assert [user.id for user in by_email.users] == [91_005]
+    resolved = await remnawave_sdk.users.resolve_user(
+        ResolveUserRequestBodyDto(username=remnawave_store[91_006]["username"])
+    )
+    assert resolved.id == 91_006

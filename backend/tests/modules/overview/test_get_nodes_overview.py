@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 from typing import Any, Optional, cast
 
@@ -7,8 +8,12 @@ from pydantic import ValidationError
 from remnapy import RemnawaveSDK
 from remnapy.models import NodeResponseDto
 
+from app.core.db.uow import UnitOfWork
 from app.core.enums import Locale, Role
+from app.core.events import EventCategory
 from app.core.exceptions import PermissionDeniedError, RemnawavePanelUnavailableError
+from app.modules.event_log import EventLogRepository
+from app.modules.event_log.dto import EventLogEntryDto
 from app.modules.overview.usecases import GetNodesOverviewUseCase
 from app.modules.users.dto import UserDto
 
@@ -54,7 +59,9 @@ def _node(
     )
 
 
-async def test_groups_nodes_by_country_and_orders_cards() -> None:
+async def test_groups_nodes_by_country_and_orders_cards(
+    event_log_repository: EventLogRepository, uow: UnitOfWork
+) -> None:
     sdk = _sdk(
         _NodesStub(
             [
@@ -65,7 +72,7 @@ async def test_groups_nodes_by_country_and_orders_cards() -> None:
         )
     )
 
-    result = await GetNodesOverviewUseCase(sdk)(OWNER)
+    result = await GetNodesOverviewUseCase(sdk, event_log_repository, uow)(OWNER)
 
     assert result.available is True
     assert [n.name for n in result.nodes] == ["de-a", "nl-a", "de-b"]
@@ -75,39 +82,98 @@ async def test_groups_nodes_by_country_and_orders_cards() -> None:
     assert result.countries[0].users_online == 9
 
 
-async def test_missing_users_online_counts_as_zero() -> None:
-    result = await GetNodesOverviewUseCase(_sdk(_NodesStub([_node("a", "DE", online=None)])))(OWNER)
+async def test_missing_users_online_counts_as_zero(
+    event_log_repository: EventLogRepository, uow: UnitOfWork
+) -> None:
+    result = await GetNodesOverviewUseCase(
+        _sdk(_NodesStub([_node("a", "DE", online=None)])), event_log_repository, uow
+    )(OWNER)
 
     assert result.nodes[0].users_online == 0
 
 
-async def test_unavailable_panel_is_reported_not_raised() -> None:
+async def test_unavailable_panel_is_reported_not_raised(
+    event_log_repository: EventLogRepository, uow: UnitOfWork
+) -> None:
     sdk = _sdk(_NodesStub([], RemnawavePanelUnavailableError("down")))
 
-    result = await GetNodesOverviewUseCase(sdk)(OWNER)
+    result = await GetNodesOverviewUseCase(sdk, event_log_repository, uow)(OWNER)
 
     assert result.available is False
     assert result.nodes == [] and result.countries == []
 
 
-async def test_requires_the_nodes_permission() -> None:
+async def test_requires_the_nodes_permission(
+    event_log_repository: EventLogRepository, uow: UnitOfWork
+) -> None:
     actor = OWNER.model_copy(update={"permission_revokes": ["REMNAWAVE_NODES_VIEW"]})
 
     with pytest.raises(PermissionDeniedError):
-        await GetNodesOverviewUseCase(_sdk(_NodesStub([])))(actor)
+        await GetNodesOverviewUseCase(_sdk(_NodesStub([])), event_log_repository, uow)(actor)
 
 
-async def test_unparsable_panel_response_is_reported_not_raised() -> None:
+async def test_unparsable_panel_response_is_reported_not_raised(
+    event_log_repository: EventLogRepository, uow: UnitOfWork
+) -> None:
     sdk = _sdk(_NodesStub([], ValidationError.from_exception_data("X", [])))
 
-    result = await GetNodesOverviewUseCase(sdk)(OWNER)
+    result = await GetNodesOverviewUseCase(sdk, event_log_repository, uow)(OWNER)
 
     assert result.available is False
 
 
-async def test_transport_error_before_the_breaker_opens_marks_the_card_unavailable() -> None:
+async def test_transport_error_before_the_breaker_opens_marks_the_card_unavailable(
+    event_log_repository: EventLogRepository, uow: UnitOfWork
+) -> None:
     sdk = _sdk(_NodesStub([], httpx.ConnectError("down")))
 
-    result = await GetNodesOverviewUseCase(sdk)(OWNER)
+    result = await GetNodesOverviewUseCase(sdk, event_log_repository, uow)(OWNER)
 
     assert result.available is False
+
+
+async def _node_event(
+    repository: EventLogRepository, event_type: str, node: str, at: datetime
+) -> None:
+    await repository.create(
+        EventLogEntryDto(
+            category=EventCategory.INFRASTRUCTURE,
+            event_type=event_type,
+            occurred_at=at,
+            payload={"node_name": node},
+        )
+    )
+
+
+async def test_offline_since_comes_from_the_last_connection_lost_event(
+    event_log_repository: EventLogRepository, uow: UnitOfWork
+) -> None:
+    now = datetime.now(timezone.utc)
+    lost, restored = "NodeConnectionLostEvent", "NodeConnectionRestoredEvent"
+    await _node_event(event_log_repository, lost, "down", now - timedelta(hours=5))
+    await _node_event(event_log_repository, restored, "down", now - timedelta(hours=4))
+    await _node_event(event_log_repository, lost, "down", now - timedelta(hours=2))
+    # restored after its last loss: that loss was a past outage
+    await _node_event(event_log_repository, lost, "missed", now - timedelta(hours=3))
+    await _node_event(event_log_repository, restored, "missed", now - timedelta(hours=1))
+    await _node_event(event_log_repository, lost, "up", now - timedelta(hours=1))
+    sdk = _sdk(
+        _NodesStub(
+            [
+                _node("down", "DE", connected=False, lastStatusChange=now.isoformat()),
+                _node("missed", "DE", connected=False),
+                _node("never", "DE", connected=False),
+                _node("up", "NL"),
+            ]
+        )
+    )
+
+    result = await GetNodesOverviewUseCase(sdk, event_log_repository, uow)(OWNER)
+
+    since = {n.name: n.offline_since for n in result.nodes}
+    assert since == {
+        "down": now - timedelta(hours=2),
+        "missed": None,
+        "never": None,
+        "up": None,
+    }

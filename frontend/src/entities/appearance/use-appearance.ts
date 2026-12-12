@@ -64,3 +64,16 @@ export function useEffectiveShaderEnabled(): boolean {
   const muted = useShaderMuted();
   return !muted && (previewShaderEnabled ?? (state.kind === "ready" ? state.data.shader_enabled : true));
 }
+
+// off while loading, as on the backend
+export function useEffectiveSnowEnabled(): boolean {
+  const state = useAppearance();
+  const { previewSnowEnabled } = useAppearancePreview();
+  return previewSnowEnabled ?? (state.kind === "ready" ? state.data.snow_enabled : false);
+}
+
+export function useEffectiveSnowDriftsEnabled(): boolean {
+  const state = useAppearance();
+  const { previewSnowDriftsEnabled } = useAppearancePreview();
+  return previewSnowDriftsEnabled ?? (state.kind === "ready" ? state.data.snow_drifts_enabled : false);
+}

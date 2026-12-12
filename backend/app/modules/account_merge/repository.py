@@ -328,6 +328,8 @@ class AccountMergeRepository:
         db_user.notification_channels = merged.notification_channels
         db_user.notifications_seen_at = merged.notifications_seen_at
         db_user.notifications_cleared_at = merged.notifications_cleared_at
+        db_user.last_seen_at = merged.last_seen_at
+        db_user.last_seen_channel = merged.last_seen_channel
         db_user.points = merged.points
         db_user.bonus_days = merged.bonus_days
         db_user.is_trial_available = merged.is_trial_available

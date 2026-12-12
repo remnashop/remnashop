@@ -53,9 +53,24 @@ class LinkTelegramSignInRequest(BaseModel):
     token: str = Field(max_length=128)
 
 
+class LinkTelegramDeeplinkRequest(BaseModel):
+    confirm_in_bot: bool = False
+
+
 class LinkDeeplinkResponse(ResponseModel):
     bot_url: str
+    # the start token the tab polls with when the bot confirms
+    token: str
     expires_in: int
+
+
+class LinkTelegramCheckRequest(BaseModel):
+    token: str = Field(max_length=128)
+
+
+class LinkTelegramCheckResponse(ResponseModel):
+    # null while the bot hasn't been answered
+    result: Optional[LinkResultResponse] = None
 
 
 class LinkOAuthAuthorizeResponse(ResponseModel):

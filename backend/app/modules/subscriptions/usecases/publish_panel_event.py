@@ -1,6 +1,8 @@
 from collections.abc import Callable
+from datetime import datetime
 from typing import Final, Optional
 
+from redis.asyncio import Redis
 from remnapy.models.webhook import (
     BillingNodeDto,
     LoginAttemptDto,
@@ -15,11 +17,13 @@ from remnapy.models.webhook import (
 )
 
 from app.core.actor import Actor
+from app.core.constants import REDIS_KEY_PREFIX, TTL_1H
 from app.core.db.uow import UnitOfWork
 from app.core.enums import SubscriptionStatus
 from app.core.events import BaseEvent
 from app.core.ports import EventPublisher
 from app.core.usecase import UseCase
+from app.core.utils.time import datetime_now
 from app.modules.subscriptions.dto import PublishPanelEventDto
 from app.modules.subscriptions.events import (
     NodeBillingDueEvent,
@@ -55,6 +59,9 @@ _PLAIN_USER_EVENTS: Final[dict[str, Callable[..., BaseEvent]]] = {
     "user.revoked": SubscriptionRevokedEvent,
 }
 _MUTED_IN_GRACE: Final[frozenset[str]] = frozenset({"user.expiration", "user.limited"})
+# the node reports every blocked connection; one log row per episode
+_TORRENT_SEEN_KEY: Final[str] = f"{REDIS_KEY_PREFIX}torrent_report_seen"
+_TORRENT_QUIET_MIN_S: Final[int] = TTL_1H
 _NODE_EVENTS: Final[dict[str, Callable[..., BaseEvent]]] = {
     "node.connection_restored": NodeConnectionRestoredEvent,
     "node.traffic_notify": NodeTrafficReachedEvent,
@@ -73,10 +80,14 @@ def _remnawave_user_id(payload: WebhookPayloadDto) -> Optional[int]:
 def _system_event(payload: WebhookPayloadDto) -> Optional[BaseEvent]:
     event, data = payload.event, payload.data
     if isinstance(data, WebhookNodeDto):
+        # the panel's time, not the worker's: the dashboard dates an outage by it
+        at = payload.timestamp
         if event == "node.connection_lost":
-            return NodeConnectionLostEvent(node_name=data.name, message=data.last_status_message)
+            return NodeConnectionLostEvent(
+                node_name=data.name, message=data.last_status_message, occurred_at=at
+            )
         factory = _NODE_EVENTS.get(event)
-        return factory(node_name=data.name) if factory else None
+        return factory(node_name=data.name, occurred_at=at) if factory else None
     if isinstance(data, LoginAttemptDto):
         # the attempted password is in the payload and never leaves this function
         login_event = (
@@ -181,11 +192,13 @@ class PublishPanelEventUseCase(UseCase[PublishPanelEventDto, None]):
         user_repository: UserRepository,
         uow: UnitOfWork,
         event_publisher: EventPublisher,
+        redis: Redis,
     ) -> None:
         self._subscription_repository = subscription_repository
         self._user_repository = user_repository
         self._uow = uow
         self._event_publisher = event_publisher
+        self._redis = redis
 
     async def _execute(self, actor: Actor, data: PublishPanelEventDto) -> None:
         payload = data.payload
@@ -211,5 +224,15 @@ class PublishPanelEventUseCase(UseCase[PublishPanelEventDto, None]):
             if owner is None:
                 return
             event = _user_event(payload, owner, subscription.id)
-            if event is not None:
-                await self._event_publisher.publish(event)
+            if event is None:
+                return
+            if isinstance(event, TorrentBlockerReportEvent) and not await self._first_report(event):
+                return
+            await self._event_publisher.publish(event)
+
+    async def _first_report(self, event: TorrentBlockerReportEvent) -> bool:
+        # quiet until the block ends, at least an hour: a short block re-fires every few minutes
+        left = (datetime.fromisoformat(event.blocked_until) - datetime_now()).total_seconds()
+        quiet_s = max(_TORRENT_QUIET_MIN_S, round(left))
+        key = f"{_TORRENT_SEEN_KEY}:{event.subscription_id}"
+        return bool(await self._redis.set(key, "1", nx=True, ex=quiet_s))

@@ -15,6 +15,10 @@ class Plan(BaseSql, TimestampMixin):
     __tablename__ = "plans"
     __table_args__ = (
         CheckConstraint("discount_percent BETWEEN 0 AND 100", name="discount_percent_range"),
+        CheckConstraint(
+            "discount_purchase_limit IS NULL OR discount_purchase_limit >= 1",
+            name="discount_purchase_limit_positive",
+        ),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -53,3 +57,5 @@ class Plan(BaseSql, TimestampMixin):
     discount_percent: Mapped[int] = mapped_column(default=0, server_default="0")
     discount_starts_at: Mapped[Optional[datetime]]
     discount_ends_at: Mapped[Optional[datetime]]
+    # paid discounted purchases per customer since the discount started; NULL is unlimited
+    discount_purchase_limit: Mapped[Optional[int]]

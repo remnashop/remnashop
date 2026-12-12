@@ -10,6 +10,7 @@ from app.core.broker import broker
 from app.core.enums import Currency, PurchaseType
 from app.core.utils.lock import cron_lock
 from app.modules.subscriptions.dto import (
+    ApplyBlacklistSubscriptionActionDto,
     GrantAddOnDto,
     PlanSnapshot,
     ProcessRemnawaveWebhookDto,
@@ -20,6 +21,7 @@ from app.modules.subscriptions.dto import (
 from app.modules.subscriptions.events import PanelSyncDirection
 from app.modules.subscriptions.panel_sync import read_panel_sync_status
 from app.modules.subscriptions.usecases import (
+    ApplyBlacklistSubscriptionActionUseCase,
     FulfillPurchaseUseCase,
     GrantAddOnUseCase,
     ProcessRemnawaveWebhookUseCase,
@@ -93,6 +95,14 @@ async def process_remnawave_webhook_task(
     body: str, use_case: FromDishka[ProcessRemnawaveWebhookUseCase]
 ) -> None:
     await use_case.system(ProcessRemnawaveWebhookDto(body=body))
+
+
+@broker.task(retry_on_error=True, max_retries=3)
+@inject(patch_module=True)
+async def apply_blacklist_subscription_action_task(
+    user_ids: list[int], use_case: FromDishka[ApplyBlacklistSubscriptionActionUseCase]
+) -> None:
+    await use_case.system(ApplyBlacklistSubscriptionActionDto(user_ids=user_ids))
 
 
 @broker.task

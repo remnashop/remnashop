@@ -204,6 +204,7 @@ const EVENT_ICONS: Record<string, LucideIcon> = {
   PasswordChangedEvent: KeyRound,
   SecuritySettingsChangedEvent: ShieldCheck,
   BackupChangedEvent: Database,
+  BlacklistSettingsChangedEvent: Ban,
   BlacklistSourceChangedEvent: Ban,
   TranslationChangedEvent: Languages,
   GatewayTestPaymentCreatedEvent: CreditCard,

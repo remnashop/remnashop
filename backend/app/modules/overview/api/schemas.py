@@ -139,7 +139,7 @@ class NodeCardResponse(ResponseModel):
     is_disabled: bool
     users_online: int
     traffic_used_bytes: Optional[int]
-    last_status_change: Optional[datetime]
+    offline_since: Optional[datetime]
 
 
 class CountryCardResponse(ResponseModel):

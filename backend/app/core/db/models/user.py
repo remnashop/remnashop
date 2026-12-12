@@ -18,7 +18,7 @@ from sqlalchemy.orm import Mapped, mapped_column, validates
 from app.core.constants import MAX_MARKUP_PERCENT, ZERO_AMOUNT
 from app.core.db.base import BaseSql
 from app.core.db.timestamp import TimestampMixin
-from app.core.enums import Locale, Role
+from app.core.enums import Locale, PurchaseChannel, Role
 from app.core.utils.email import canonical_email
 
 
@@ -45,6 +45,8 @@ class User(BaseSql, TimestampMixin):
             )
             for column in ("name", "username", "email", "login")
         ),
+        # the users list sorted by last activity
+        Index("ix_users_last_seen_at", text("last_seen_at DESC NULLS LAST")),
         # one live account for the shop's site review
         Index(
             "ux_users_review_account",
@@ -132,6 +134,10 @@ class User(BaseSql, TimestampMixin):
     notifications_cleared_at: Mapped[Optional[datetime]]
     # {group: [channel, ...]}; NULL = DEFAULT_NOTIFICATION_CHANNELS (modules/notifications)
     notification_channels: Mapped[Optional[dict[str, list[str]]]] = mapped_column(JSONB)
+    # the customer's last message or button in the bot, or request from the cabinet;
+    # written at most once a minute (modules/users/last_seen.py)
+    last_seen_at: Mapped[Optional[datetime]]
+    last_seen_channel: Mapped[Optional[PurchaseChannel]]
     # soft delete: the row stays for payment/referral history, personal data is wiped
     deleted_at: Mapped[Optional[datetime]]
 

@@ -32,7 +32,7 @@ from app.core.db.models.user import User
 from app.core.db.models.user_registration import UserRegistration
 from app.core.db.partial_update import apply_partial_update
 from app.core.db.user_search import user_search_filter
-from app.core.enums import Locale, Role
+from app.core.enums import Locale, PurchaseChannel, Role
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.core.utils.email import canonical_email, normalize_email
@@ -56,6 +56,7 @@ from app.modules.users.filters import (
     LIMITED_SUBSCRIPTIONS,
     identity_filter,
 )
+from app.modules.users.last_seen import LAST_SEEN_INTERVAL
 
 _REFERRAL_CODE_ALPHABET: Final[str] = string.ascii_uppercase + string.digits
 _REFERRAL_CODE_LENGTH: Final[int] = 8
@@ -92,7 +93,16 @@ _SORT_COLUMNS: Final[dict[str, Union[InstrumentedAttribute[Any], ColumnElement[A
     + case((User.email.is_not(None), 2), else_=0)
     + case((User.login.is_not(None), 1), else_=0),
     "subscriptions": ACTIVE_SUBSCRIPTIONS,
+    "last_seen": User.last_seen_at,
 }
+
+
+def _sort_order(sort: UserSort, descending: bool) -> ColumnElement[Any]:
+    column = _SORT_COLUMNS[sort]
+    order = column.desc() if descending else column.asc()
+    # never-seen users last either way; only here, a NULLS LAST on the other
+    # columns would stop matching ix_users_created_at_id
+    return order.nulls_last() if sort == UserSort.LAST_SEEN else order
 
 
 def _discount_filter() -> ColumnElement[bool]:
@@ -473,14 +483,13 @@ class UserRepository:
         count_stmt = select(func.count()).select_from(User).where(*filters)
         total = await self.session.scalar(count_stmt)
 
-        sort_col = _SORT_COLUMNS[sort]
         stmt = (
             select(User, *_SUBSCRIPTION_COUNTS)
             .where(*filters)
             # ties by registration date (imported users' ids don't follow it),
             # then id to keep offset pages stable
             .order_by(
-                sort_col.desc() if descending else sort_col.asc(),
+                _sort_order(sort, descending),
                 User.created_at.desc(),
                 User.id.desc(),
             )
@@ -647,6 +656,22 @@ class UserRepository:
     def _to_registration_dto(self, row: UserRegistration) -> UserRegistrationDto:
         return UserRegistrationDto.model_validate(row, from_attributes=True)
 
+    async def touch_last_seen(self, user_id: int, channel: PurchaseChannel, now: datetime) -> None:
+        await self.session.execute(
+            update(User)
+            .where(
+                User.id == user_id,
+                # a page's parallel requests all see a stale row; one writes
+                or_(
+                    User.last_seen_at.is_(None),
+                    User.last_seen_channel.is_distinct_from(channel),
+                    User.last_seen_at <= now - LAST_SEEN_INTERVAL,
+                ),
+            )
+            .values(last_seen_at=now, last_seen_channel=channel)
+            .execution_options(synchronize_session=False)
+        )
+
     async def set_bot_blocked(self, user_id: int, blocked: bool) -> bool:
         # True only when the flag actually flipped
         result = await self.session.execute(
@@ -771,6 +796,8 @@ class UserRepository:
         db_user.permission_revokes = None
         db_user.ip_allowlist = None
         db_user.notification_channels = None
+        db_user.last_seen_at = None
+        db_user.last_seen_channel = None
         db_user.deleted_at = datetime_now()
         # provider subject ids are personal data too; nothing else reads them
         await self.session.execute(sa_delete(OAuthIdentity).where(OAuthIdentity.user_id == user_id))

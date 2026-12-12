@@ -50,6 +50,7 @@ async def _render(
     bonus_days: int,
     i18n: Optional[object] = None,
     cabinet_url: str = "",
+    browser_sign_in: bool = True,
 ) -> dict:
     user = MagicMock(
         id=1,
@@ -82,7 +83,9 @@ async def _render(
         list_own_subscriptions=AsyncMock(return_value=[]),
         get_available_trial=AsyncMock(return_value=MagicMock(is_trial_available=False)),
         get_cabinet_auth_settings=MagicMock(
-            system=AsyncMock(return_value=MagicMock(telegram_enabled=True))
+            system=AsyncMock(
+                return_value=MagicMock(telegram_enabled=True, has_browser_sign_in=browser_sign_in)
+            )
         ),
         get_shop_settings=_system(MagicMock(max_active_subscriptions=None)),
         get_referral_settings=_system(MagicMock(enabled=True)),
@@ -107,6 +110,13 @@ async def test_getter_builds_the_cabinet_link_only_with_a_cabinet() -> None:
     assert (await _render("ABC", Decimal("0"), 0))["cabinet_referral_url"] == ""
     data = await _render("ABC", Decimal("0"), 0, cabinet_url="https://my.shop")
     assert data["cabinet_referral_url"] == "https://my.shop/?ref=ABC"
+
+
+async def test_getter_has_no_cabinet_link_without_browser_sign_in() -> None:
+    data = await _render(
+        "ABC", Decimal("0"), 0, cabinet_url="https://my.shop", browser_sign_in=False
+    )
+    assert data["cabinet_referral_url"] == ""
 
 
 async def test_getter_without_a_code_has_no_link() -> None:

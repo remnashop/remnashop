@@ -5,6 +5,10 @@ class MainMenu(StatesGroup):
     MAIN = State()
 
 
+class TrialCheck(StatesGroup):
+    MAIN = State()
+
+
 class Subscriptions(StatesGroup):
     LIST = State()
     CONNECT = State()

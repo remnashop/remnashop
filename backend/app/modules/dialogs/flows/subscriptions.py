@@ -86,6 +86,9 @@ def register_subscriptions_metadata() -> None:
             banner_name=DEFAULT_BANNER_NAME,
             text_variables=(
                 "plan_name",
+                "plan_icon",
+                "has_plan_icon",
+                "plan_label",
                 "status",
                 "is_trial",
                 "expire_at",

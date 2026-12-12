@@ -53,6 +53,7 @@ class RioPayGateway(PaymentGateway[_RioPayFamilySettings]):
             "amount": f"{order.final_price:.2f}",
             "currency": order.currency.value,
             "externalId": order.idempotency_key,
+            "externalUserId": str(order.user_id),
             "purpose": text.description,
             "successUrl": self._return_url,
             "failUrl": self._return_url,

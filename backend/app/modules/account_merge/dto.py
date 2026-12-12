@@ -4,7 +4,7 @@ from decimal import Decimal
 from enum import StrEnum, auto
 from typing import Final, Literal, Optional
 
-from app.core.enums import Locale, Role
+from app.core.enums import Locale, PurchaseChannel, Role
 from app.modules.users import UserDto
 
 MergeSide = Literal["source", "target"]
@@ -115,6 +115,8 @@ class MergedUserDto:
     notification_channels: Optional[dict[str, list[str]]]
     notifications_seen_at: Optional[datetime]
     notifications_cleared_at: Optional[datetime]
+    last_seen_at: Optional[datetime]
+    last_seen_channel: Optional[PurchaseChannel]
     points: Decimal
     bonus_days: int
     is_trial_available: bool

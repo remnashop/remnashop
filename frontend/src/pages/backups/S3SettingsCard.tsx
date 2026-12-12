@@ -1,4 +1,4 @@
-import { Cloud, Play, Power, RotateCcw } from "lucide-react";
+import { Cloud, Play, RotateCcw } from "lucide-react";
 import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { useTranslation } from "react-i18next";
@@ -16,10 +16,8 @@ import { toast } from "@shared/lib/toast";
 import { Button } from "@shared/ui/Button";
 import { Field } from "@shared/ui/glass/Field";
 import { Input, PasswordInput } from "@shared/ui/glass/Input";
-import { Row } from "@shared/ui/glass/Row";
-import { Section, SectionFields, SectionRows } from "@shared/ui/glass/Section";
-import { StatusPill } from "@shared/ui/glass/StatusPill";
-import { Switch } from "@shared/ui/glass/Switch";
+import { Section, SectionFields } from "@shared/ui/glass/Section";
+import { StatusSwitch } from "@shared/ui/glass/StatusSwitch";
 import { PillTabs } from "@shared/ui/PillTabs";
 import { SaveFooter } from "@shared/ui/SaveFooter";
 
@@ -125,9 +123,13 @@ export function S3SettingsCard({
                 {t("backups.restore.action")}
               </Button>
             )}
-            <StatusPill tone={saved.s3_enabled ? "success" : "warning"}>
-              {t(saved.s3_enabled ? "backups.s3.status.enabled" : "backups.s3.status.disabled")}
-            </StatusPill>
+            <StatusSwitch
+              checked={values.s3_enabled}
+              onChange={(s3_enabled) => change({ s3_enabled })}
+              saved={saved.s3_enabled}
+              disabled={disabled}
+              label={t(saved.s3_enabled ? "backups.s3.status.enabled" : "backups.s3.status.disabled")}
+            />
           </>
         }
         footer={(canManage || canTest || canRun) && (
@@ -154,83 +156,76 @@ export function S3SettingsCard({
           />
         )}
       >
-        <SectionRows>
-          <Row icon={Power} label={t("backups.s3.enabled")}>
-            <Switch
-              checked={values.s3_enabled}
-              onChange={(s3_enabled) => change({ s3_enabled })}
-              disabled={disabled}
-            />
-          </Row>
-        </SectionRows>
-        <SectionFields>
-          <fieldset disabled={disabled} className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <Field label={t("backups.s3.addressingStyle")} info={t("backups.s3.addressingStyleHint")}>
-              <PillTabs
-                items={STYLES.map((style) => ({ key: style, label: t(`backups.s3.${style}`) }))}
-                activeKey={values.s3_addressing_style}
-                onSelect={(style) => change({ s3_addressing_style: style })}
+        <div className={`transition-opacity ${values.s3_enabled ? "" : "opacity-45"}`}>
+          <SectionFields>
+            <fieldset disabled={disabled} className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <Field label={t("backups.s3.addressingStyle")} info={t("backups.s3.addressingStyleHint")}>
+                <PillTabs
+                  items={STYLES.map((style) => ({ key: style, label: t(`backups.s3.${style}`) }))}
+                  activeKey={values.s3_addressing_style}
+                  onSelect={(style) => change({ s3_addressing_style: style })}
+                  disabled={disabled}
+                />
+              </Field>
+              <Field label={t("backups.s3.endpoint")} htmlFor="s3-endpoint" required={values.s3_enabled}>
+                <Input
+                  id="s3-endpoint"
+                  type="url"
+                  maxLength={2048}
+                  value={values.s3_endpoint}
+                  onChange={(event) => change({ s3_endpoint: event.target.value })}
+                />
+              </Field>
+              <Field label={t("backups.s3.bucket")} htmlFor="s3-bucket" required={values.s3_enabled}>
+                <Input
+                  id="s3-bucket"
+                  maxLength={63}
+                  value={values.s3_bucket}
+                  onChange={(event) => change({ s3_bucket: event.target.value })}
+                />
+              </Field>
+              <Field label={t("backups.s3.region")} htmlFor="s3-region" required={values.s3_enabled}>
+                <Input
+                  id="s3-region"
+                  maxLength={64}
+                  value={values.s3_region}
+                  onChange={(event) => change({ s3_region: event.target.value })}
+                />
+              </Field>
+              <Field label={t("backups.s3.accessKey")} htmlFor="s3-access-key" required={values.s3_enabled && !saved.is_s3_access_key_configured}>
+                <PasswordInput
+                  id="s3-access-key"
+                  maxLength={1024}
+                  autoComplete="new-password"
+                  placeholder={saved.is_s3_access_key_configured ? savedKey : undefined}
+                  value={values.s3_access_key}
+                  onChange={(event) => change({ s3_access_key: event.target.value })}
+                />
+              </Field>
+              <Field label={t("backups.s3.secretKey")} htmlFor="s3-secret-key" required={values.s3_enabled && !saved.is_s3_secret_key_configured}>
+                <PasswordInput
+                  id="s3-secret-key"
+                  maxLength={1024}
+                  autoComplete="new-password"
+                  placeholder={saved.is_s3_secret_key_configured ? savedKey : undefined}
+                  value={values.s3_secret_key}
+                  onChange={(event) => change({ s3_secret_key: event.target.value })}
+                />
+              </Field>
+            </fieldset>
+            <Field
+              label={t("backups.s3.content")}
+              error={missingKind ? t("apiErrors.BACKUP_S3_CONTENT_REQUIRED") : undefined}
+            >
+              <BackupKindPicker
+                selected={selected}
                 disabled={disabled}
+                multiple
+                onSelect={(kind) => change({ [KIND_FIELDS[kind]]: !values[KIND_FIELDS[kind]] })}
               />
             </Field>
-            <Field label={t("backups.s3.endpoint")} htmlFor="s3-endpoint" required={values.s3_enabled}>
-              <Input
-                id="s3-endpoint"
-                type="url"
-                maxLength={2048}
-                value={values.s3_endpoint}
-                onChange={(event) => change({ s3_endpoint: event.target.value })}
-              />
-            </Field>
-            <Field label={t("backups.s3.bucket")} htmlFor="s3-bucket" required={values.s3_enabled}>
-              <Input
-                id="s3-bucket"
-                maxLength={63}
-                value={values.s3_bucket}
-                onChange={(event) => change({ s3_bucket: event.target.value })}
-              />
-            </Field>
-            <Field label={t("backups.s3.region")} htmlFor="s3-region" required={values.s3_enabled}>
-              <Input
-                id="s3-region"
-                maxLength={64}
-                value={values.s3_region}
-                onChange={(event) => change({ s3_region: event.target.value })}
-              />
-            </Field>
-            <Field label={t("backups.s3.accessKey")} htmlFor="s3-access-key" required={values.s3_enabled && !saved.is_s3_access_key_configured}>
-              <PasswordInput
-                id="s3-access-key"
-                maxLength={1024}
-                autoComplete="new-password"
-                placeholder={saved.is_s3_access_key_configured ? savedKey : undefined}
-                value={values.s3_access_key}
-                onChange={(event) => change({ s3_access_key: event.target.value })}
-              />
-            </Field>
-            <Field label={t("backups.s3.secretKey")} htmlFor="s3-secret-key" required={values.s3_enabled && !saved.is_s3_secret_key_configured}>
-              <PasswordInput
-                id="s3-secret-key"
-                maxLength={1024}
-                autoComplete="new-password"
-                placeholder={saved.is_s3_secret_key_configured ? savedKey : undefined}
-                value={values.s3_secret_key}
-                onChange={(event) => change({ s3_secret_key: event.target.value })}
-              />
-            </Field>
-          </fieldset>
-          <Field
-            label={t("backups.s3.content")}
-            error={missingKind ? t("apiErrors.BACKUP_S3_CONTENT_REQUIRED") : undefined}
-          >
-            <BackupKindPicker
-              selected={selected}
-              disabled={disabled}
-              multiple
-              onSelect={(kind) => change({ [KIND_FIELDS[kind]]: !values[KIND_FIELDS[kind]] })}
-            />
-          </Field>
-        </SectionFields>
+          </SectionFields>
+        </div>
       </Section>
       {restoreOpen && <S3RestoreDialog onClose={() => setRestoreOpen(false)} />}
     </form>

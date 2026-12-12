@@ -13,6 +13,7 @@ from app.core.enums import PaymentGatewayType, PaymentMethodKind
 from app.modules.gateways.dto import (
     PaymentGatewayDto,
     PaymentMethodMarkupDto,
+    cabinet_allowed,
     default_telegram_enabled,
 )
 from app.modules.gateways.field_catalog import (
@@ -58,6 +59,7 @@ class GatewayRepository:
             flags=gateway_flags(gateway_type, {}),
             values=gateway_values(gateway_type, {}),
             telegram_enabled=default_telegram_enabled(gateway_type),
+            cabinet_enabled=cabinet_allowed(gateway_type),
         )
 
     def _new_row(self, gateway_type: PaymentGatewayType) -> PaymentGateway:
@@ -65,7 +67,7 @@ class GatewayRepository:
             type=gateway_type,
             order_index=self._default_order_index(gateway_type),
             telegram_enabled=default_telegram_enabled(gateway_type),
-            cabinet_enabled=True,
+            cabinet_enabled=cabinet_allowed(gateway_type),
         )
         self.session.add(row)
         return row

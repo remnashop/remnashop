@@ -18,6 +18,7 @@ SubscriptionEditAction: TypeAlias = Literal[
     "delete_device",
     "disable",
     "enable",
+    "link_panel_user",
     "pull_from_panel",
     "push_to_panel",
     "refund_rollback",

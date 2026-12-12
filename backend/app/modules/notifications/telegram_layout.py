@@ -415,7 +415,11 @@ def _plan(card: _Card) -> Optional[CardBlock]:
     if card.data.subscription is None:
         return None
     plan = card.data.subscription.plan_snapshot
-    values = _plan_values(card, plan.to_json(), expires=not card.data.subscription.is_unlimited)
+    sold = plan.to_json()
+    # a renewal leaves the snapshot's term at the first purchase's; the event has the paid one
+    if isinstance(card.payload.get("duration_days"), int):
+        sold["duration_days"] = card.payload["duration_days"]
+    values = _plan_values(card, sold, expires=not card.data.subscription.is_unlimited)
     previous = card.payload.get("previous_plan_snapshot")
     if isinstance(previous, dict):
         # a plan change shows what changed: "old → new"

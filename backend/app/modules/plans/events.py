@@ -21,6 +21,7 @@ class PlanChangedEvent(ActorEvent):
     ]
     plan_id: Optional[int] = None
     disabled_promocode_ids: list[int] = field(default_factory=list)
+    changed_fields: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True, kw_only=True)

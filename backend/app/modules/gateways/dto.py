@@ -13,6 +13,11 @@ def default_telegram_enabled(gateway_type: PaymentGatewayType) -> bool:
     return gateway_type is PaymentGatewayType.TELEGRAM_STARS
 
 
+def cabinet_allowed(gateway_type: PaymentGatewayType) -> bool:
+    # Stars are paid only through Telegram's invoice popup, never in a browser
+    return gateway_type is not PaymentGatewayType.TELEGRAM_STARS
+
+
 class PaymentGatewayDto(BaseDto, TimestampMixin):
     type: PaymentGatewayType
     order_index: int = 0

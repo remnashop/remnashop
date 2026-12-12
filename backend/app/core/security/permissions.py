@@ -171,6 +171,9 @@ class Permission(UpperStrEnum):
     SUBSCRIPTIONS_PANEL_SYNC_FROM = auto()
     SUBSCRIPTIONS_PANEL_SYNC_TO = auto()
     SUBSCRIPTIONS_PANEL_MISSING_SQUADS_VIEW = auto()
+    SUBSCRIPTIONS_USER_PANEL_CANDIDATES_VIEW = auto()
+    SUBSCRIPTIONS_PANEL_USER_LOOKUP = auto()
+    SUBSCRIPTIONS_LINK_PANEL_USER = auto()
     ADDONS_VIEW = auto()
     ADDONS_DETAIL_VIEW = auto()
     ADDONS_CREATE = auto()
@@ -255,6 +258,8 @@ class Permission(UpperStrEnum):
     BLACKLIST_SOURCE_UPDATE = auto()
     BLACKLIST_SYNC = auto()
     BLACKLIST_MATCHES_VIEW = auto()
+    BLACKLIST_SETTINGS_VIEW = auto()
+    BLACKLIST_SETTINGS_UPDATE = auto()
     USERS_BLOCK = auto()
     USERS_EMAIL_UNDELIVERABLE_CLEAR = auto()
     USERS_BOT_MENU_RESET = auto()
@@ -433,6 +438,15 @@ PERMISSION_METADATA: Final[dict[Permission, PermissionMeta]] = {
         resource="subscriptions", kind="write"
     ),
     Permission.SUBSCRIPTIONS_PANEL_DIFF_VIEW: PermissionMeta(resource="subscriptions", kind="read"),
+    Permission.SUBSCRIPTIONS_USER_PANEL_CANDIDATES_VIEW: PermissionMeta(
+        resource="subscriptions", kind="read"
+    ),
+    Permission.SUBSCRIPTIONS_PANEL_USER_LOOKUP: PermissionMeta(
+        resource="subscriptions", kind="read"
+    ),
+    Permission.SUBSCRIPTIONS_LINK_PANEL_USER: PermissionMeta(
+        resource="subscriptions", kind="write"
+    ),
     Permission.SUBSCRIPTIONS_PANEL_SQUADS_VIEW: PermissionMeta(
         resource="subscriptions", kind="read"
     ),
@@ -533,6 +547,8 @@ PERMISSION_METADATA: Final[dict[Permission, PermissionMeta]] = {
     Permission.BLACKLIST_SOURCE_UPDATE: PermissionMeta(resource="blacklist", kind="write"),
     Permission.BLACKLIST_SYNC: PermissionMeta(resource="blacklist", kind="write"),
     Permission.BLACKLIST_MATCHES_VIEW: PermissionMeta(resource="blacklist", kind="read"),
+    Permission.BLACKLIST_SETTINGS_VIEW: PermissionMeta(resource="blacklist", kind="read"),
+    Permission.BLACKLIST_SETTINGS_UPDATE: PermissionMeta(resource="blacklist", kind="write"),
     Permission.USERS_BLOCK: PermissionMeta(resource="users", kind="write"),
     Permission.USERS_EMAIL_UNDELIVERABLE_CLEAR: PermissionMeta(resource="users", kind="write"),
     Permission.USERS_BOT_MENU_RESET: PermissionMeta(resource="users", kind="write"),
@@ -618,6 +634,8 @@ _TOKEN_EXCLUDED_PERMISSIONS: Final[frozenset[Permission]] = frozenset(
         # blocks customers in bulk
         Permission.BLACKLIST_SOURCE_ADD,
         Permission.BLACKLIST_SYNC,
+        # can make the next reconcile delete customers' subscriptions
+        Permission.BLACKLIST_SETTINGS_UPDATE,
         # credits or takes back referral rewards
         Permission.REFERRALS_INVITED_ATTACH,
         Permission.REFERRALS_INVITED_DETACH,

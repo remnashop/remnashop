@@ -249,7 +249,14 @@ def _handle_drop_connections(request: httpx.Request, store: FakeUserStore) -> ht
 def _handle_users_stream(request: httpx.Request, store: FakeUserStore) -> httpx.Response:
     size = int(request.url.params.get("size", 1000))
     start = int(request.url.params.get("cursor", 0))
-    ids = sorted(store)
+    telegram_id = request.url.params.get("telegramId")
+    email = request.url.params.get("email")
+    ids = sorted(
+        user_id
+        for user_id, user in store.items()
+        if (telegram_id is None or str(user.get("telegramId")) == telegram_id)
+        and (email is None or user.get("email") == email)
+    )
     page = ids[start : start + size]
     has_more = start + size < len(ids)
     return httpx.Response(
@@ -262,6 +269,29 @@ def _handle_users_stream(request: httpx.Request, store: FakeUserStore) -> httpx.
             }
         },
     )
+
+
+def _handle_resolve_user(request: httpx.Request, store: FakeUserStore) -> httpx.Response:
+    body = json.loads(request.content)
+    for user in store.values():
+        if (
+            body.get("id") == user["id"]
+            or body.get("username") == user["username"]
+            or body.get("shortUuid") == user["shortUuid"]
+        ):
+            payload = {key: user[key] for key in ("id", "username", "shortUuid")}
+            return httpx.Response(200, json={"response": payload})
+    return httpx.Response(404, json={"message": "User not found", "errorCode": "A063"})
+
+
+def _route_user_lookups(
+    request: httpx.Request, path: str, store: FakeUserStore
+) -> Optional[httpx.Response]:
+    if path == "/api/users/stream" and request.method == "GET":
+        return _handle_users_stream(request, store)
+    if path == "/api/users/resolve" and request.method == "POST":
+        return _handle_resolve_user(request, store)
+    return None
 
 
 def _route_users(
@@ -415,8 +445,8 @@ def make_fake_remnawave_transport(
             return response
         if path == "/api/connections/drop" and request.method == "POST":
             return _handle_drop_connections(request, store)
-        if path == "/api/users/stream" and request.method == "GET":
-            return _handle_users_stream(request, store)
+        if (response := _route_user_lookups(request, path, store)) is not None:
+            return response
         if path.endswith("/subscription-request-history") and request.method == "GET":
             return httpx.Response(200, json={"response": {"total": 0, "records": []}})
         if path == "/api/system/metadata" and request.method == "GET":

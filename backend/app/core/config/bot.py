@@ -1,4 +1,5 @@
 import ipaddress
+from typing import Optional
 from urllib.parse import urlsplit
 
 from loguru import logger
@@ -6,6 +7,7 @@ from pydantic import SecretStr, field_validator
 
 from app.core.config.base import BaseConfig
 from app.core.constants import API_V1, BOT_WEBHOOK_PATH
+from app.core.utils.validators import is_valid_domain
 
 
 class BotConfig(BaseConfig, env_prefix="BOT_"):
@@ -14,6 +16,8 @@ class BotConfig(BaseConfig, env_prefix="BOT_"):
     port: int = 5001
     # a self-hosted telegram-bot-api server, if any
     api_url: str = "https://api.telegram.org"
+    # a relay Telegram can reach when APP_DOMAIN is unreachable from outside
+    webhook_domain: Optional[str] = None
 
     @field_validator("api_url")
     @classmethod
@@ -27,12 +31,20 @@ class BotConfig(BaseConfig, env_prefix="BOT_"):
             )
         return value
 
+    @field_validator("webhook_domain")
+    @classmethod
+    def validate_webhook_domain(cls, value: Optional[str]) -> Optional[str]:
+        if value and not is_valid_domain(value):
+            raise ValueError("BOT_WEBHOOK_DOMAIN has invalid format")
+        return value or None
+
     @property
     def webhook_path(self) -> str:
         return f"{API_V1}{BOT_WEBHOOK_PATH}"
 
     def webhook_url(self, domain: SecretStr) -> SecretStr:
-        return SecretStr(f"https://{domain.get_secret_value()}{self.webhook_path}")
+        host = self.webhook_domain or domain.get_secret_value()
+        return SecretStr(f"https://{host}{self.webhook_path}")
 
 
 def _is_local_host(host: str) -> bool:

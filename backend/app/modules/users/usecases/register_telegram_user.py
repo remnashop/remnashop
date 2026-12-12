@@ -2,12 +2,13 @@ from loguru import logger
 
 from app.core.actor import Actor
 from app.core.db.uow import UnitOfWork
-from app.core.enums import AdLinkChannel
+from app.core.enums import AdLinkChannel, PurchaseChannel
 from app.core.error_codes import ErrorCode
 from app.core.events import UserEvent
 from app.core.exceptions import ConflictError
 from app.core.ports import EventPublisher
 from app.core.usecase import UseCase
+from app.core.utils.time import datetime_now
 from app.modules.blacklist import BlacklistRepository
 from app.modules.users.display_name import clean_display_name
 from app.modules.users.dto import (
@@ -21,6 +22,7 @@ from app.modules.users.events import (
     TelegramRegistrationBlockedEvent,
     TelegramUserRegisteredEvent,
 )
+from app.modules.users.last_seen import last_seen_is_stale
 from app.modules.users.repository import UserRepository
 
 
@@ -64,6 +66,10 @@ class RegisterTelegramUserUseCase(UseCase[RegisterTelegramUserDto, UserDto]):
                 )
                 if data.snapshot is not None:
                     await self._user_repository.add_registration(user.id, data.snapshot)
+                if data.seen_in_bot:
+                    await self._user_repository.touch_last_seen(
+                        user.id, PurchaseChannel.BOT, datetime_now()
+                    )
                 if is_blocked:
                     await self._event_publisher.publish(TelegramRegistrationBlockedEvent(user=user))
                     return user
@@ -102,6 +108,12 @@ class RegisterTelegramUserUseCase(UseCase[RegisterTelegramUserDto, UserDto]):
         # staff language comes from the dashboard and drives their notifications
         sync_language = data.sync_language and user.is_customer
         language = data.language if sync_language else user.language
+        now = datetime_now()
+        if data.seen_in_bot and last_seen_is_stale(user, PurchaseChannel.BOT, now):
+            await self._user_repository.touch_last_seen(user.id, PurchaseChannel.BOT, now)
+            user = user.model_copy(
+                update={"last_seen_at": now, "last_seen_channel": PurchaseChannel.BOT}
+            )
         if user.is_bot_blocked and await self._user_repository.set_bot_blocked(user.id, False):
             user = user.model_copy(update={"is_bot_blocked": False})
         if (user.name, user.username, user.language) == (name, data.username, language):

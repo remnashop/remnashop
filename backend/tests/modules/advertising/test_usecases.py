@@ -157,7 +157,7 @@ async def test_delete_ad_link_without_attributions_succeeds(
         await ad_link_repository.get_by_id(ad_link.id)
 
 
-async def test_delete_ad_link_with_attributions_raises_conflict(
+async def test_delete_active_ad_link_with_attributions_raises_conflict(
     ad_link_repository: AdLinkRepository, uow: UnitOfWork, user_repository: UserRepository
 ) -> None:
     create = CreateAdLinkUseCase(
@@ -175,6 +175,31 @@ async def test_delete_ad_link_with_attributions_raises_conflict(
 
     with pytest.raises(ConflictError):
         await delete(OWNER, ad_link.id)
+
+
+async def test_delete_paused_ad_link_with_attributions_keeps_the_users(
+    ad_link_repository: AdLinkRepository, uow: UnitOfWork, user_repository: UserRepository
+) -> None:
+    promocode_repository = PromocodeRepository(ad_link_repository.session)
+    create = CreateAdLinkUseCase(
+        ad_link_repository, promocode_repository, uow, RecordingEventPublisher()
+    )
+    update = UpdateAdLinkUseCase(
+        ad_link_repository, promocode_repository, uow, RecordingEventPublisher()
+    )
+    delete = DeleteAdLinkUseCase(ad_link_repository, uow, RecordingEventPublisher())
+    ad_link = await create(OWNER, CreateAdLinkDto(name="Paused", code="del-3"))
+    user = await user_repository.create(CreateUserDto(name="Attr", telegram_id=930_002))
+    await ad_link_repository.create_attribution(
+        ad_link_id=ad_link.id, user_id=user.id, channel=AdLinkChannel.BOT
+    )
+    await update(OWNER, UpdateAdLinkDto(ad_link_id=ad_link.id, is_active=False))
+
+    await delete(OWNER, ad_link.id)
+
+    with pytest.raises(NotFoundError):
+        await ad_link_repository.get_by_id(ad_link.id)
+    assert await user_repository.find_by_id(user.id) is not None
 
 
 async def test_list_ad_links_filters_by_is_active(
@@ -421,7 +446,6 @@ async def test_get_ad_link_stats_converts_revenue_with_a_non_unit_rate(
             rate=Decimal("90"),
             rounding_mode=RoundingMode.INTEGER,
             charm_ending=None,
-            min_amount=Decimal("10"),
         )
     )
 

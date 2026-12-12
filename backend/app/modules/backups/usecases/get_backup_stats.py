@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Final, Optional
 
 from app.core.actor import Actor
 from app.core.db.uow import UnitOfWork
@@ -10,6 +10,9 @@ from app.core.utils.time import datetime_now
 from app.modules.backups.dto import BackupRunDto, BackupSettingsDto, BackupStatsDto
 from app.modules.backups.repository import BackupRepository
 from app.modules.backups.schedule import backup_due_at, scheduled_kinds
+
+# failed runs are never rotated away: an old failure would stay on the page for good
+FAILED_WINDOW: Final[timedelta] = timedelta(days=30)
 
 
 def next_scheduled_run(
@@ -35,8 +38,10 @@ class GetBackupStatsUseCase(UseCase[None, BackupStatsDto]):
         async with self._uow:
             settings = await self._backup_repository.get_settings()
             latest = await self._backup_repository.find_latest_completed(BackupKind.DATABASE)
-            completed, failed, total_size = await self._backup_repository.count_by_status()
             now = datetime_now()
+            completed, failed, total_size = await self._backup_repository.count_by_status(
+                failed_since=now - FAILED_WINDOW
+            )
             next_runs = []
             if settings.enabled:
                 for kind in scheduled_kinds(settings):

@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 from uuid import uuid4
@@ -5,7 +6,15 @@ from uuid import uuid4
 import pytest
 
 from app.core.db.uow import UnitOfWork
-from app.core.enums import Currency, Locale, PlanAvailability, PlanType, Role, SubscriptionStatus
+from app.core.enums import (
+    Currency,
+    Locale,
+    PlanAvailability,
+    PlanType,
+    Role,
+    SubscriptionStatus,
+    TransactionStatus,
+)
 from app.core.utils.time import datetime_now
 from app.modules.plans.dto import (
     CreatePlanDto,
@@ -27,10 +36,12 @@ from app.modules.subscriptions.dto import (
     ListActivePlansDto,
 )
 from app.modules.subscriptions.usecases import ListActivePlansUseCase
+from app.modules.transactions.repository import TransactionRepository
 from app.modules.translations import TranslationRepository
 from app.modules.users.dto import CreateUserDto, UserDto
 from app.modules.users.repository import UserRepository
 from tests.modules.subscriptions.factories import make_eligibility, make_plan_snapshot
+from tests.modules.transactions.test_repository import _order_dto
 
 OWNER = UserDto(login="owner", name="owner", role=Role.OWNER, language=Locale.EN)
 REGULAR_USER = UserDto(id=2, name="Bob", role=Role.USER, language=Locale.EN)
@@ -67,6 +78,7 @@ async def test_regular_user_can_list_active_plans(
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
 
     plans = (await use_case(REGULAR_USER)).plans
@@ -90,6 +102,7 @@ async def test_list_active_plans_excludes_inactive(
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
 
     assert (await use_case(REGULAR_USER)).plans == []
@@ -120,6 +133,7 @@ async def test_list_active_plans_excludes_plan_restricted_to_other_actor(
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
 
     assert (await use_case(REGULAR_USER)).plans == []
@@ -153,6 +167,7 @@ async def test_list_active_plans_includes_plan_allowed_for_actor_telegram_id(
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
 
     plans = (await use_case(invited_user)).plans
@@ -189,6 +204,7 @@ async def test_list_active_plans_excludes_link_availability_plan(
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
 
     assert (await use_case(REGULAR_USER)).plans == []
@@ -223,6 +239,7 @@ async def test_list_active_plans_includes_new_availability_plan_for_a_fresh_user
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
 
     plans = (await use_case(REGULAR_USER)).plans
@@ -255,6 +272,7 @@ async def test_list_active_plans_excludes_existing_availability_plan_for_a_fresh
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
 
     assert (await use_case(REGULAR_USER)).plans == []
@@ -303,6 +321,7 @@ async def test_list_active_plans_includes_existing_availability_plan_for_a_retur
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
 
     plans = (await use_case(returning_user)).plans
@@ -346,6 +365,7 @@ async def test_invited_plan_visible_only_to_referred_users(
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
 
     plans_for_referred = (await use_case(referred)).plans
@@ -365,6 +385,7 @@ async def test_catalog_reports_the_anchor_currency(
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
 
     catalog = await use_case(REGULAR_USER)
@@ -396,6 +417,7 @@ def _use_case(plan_repository: PlanRepository, uow: UnitOfWork) -> ListActivePla
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
 
 
@@ -538,7 +560,11 @@ async def test_catalog_carries_the_running_promotion(
     ends_at = datetime_now() + timedelta(days=3)
     await plan_repository.update_discount(
         UpdatePlanDiscountDto(
-            plan_id=plan_id, discount_percent=20, discount_starts_at=None, discount_ends_at=ends_at
+            plan_id=plan_id,
+            discount_percent=20,
+            discount_starts_at=None,
+            discount_ends_at=ends_at,
+            discount_purchase_limit=None,
         )
     )
     rates = await PricingRepository(plan_repository.session).get_rate_table()
@@ -564,6 +590,7 @@ async def test_catalog_drops_an_ended_promotion(
             discount_percent=20,
             discount_starts_at=None,
             discount_ends_at=datetime_now() - timedelta(minutes=1),
+            discount_purchase_limit=None,
         )
     )
 
@@ -602,6 +629,7 @@ async def test_catalog_shows_the_plan_in_the_users_language(
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
 
     ru = (await use_case(REGULAR_USER.model_copy(update={"language": Locale.RU}))).plans[0]
@@ -630,6 +658,7 @@ async def test_catalog_prices_carry_the_customers_markup(
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
 
     def usd_price(catalog_plans: list[CatalogPlanDto]) -> Decimal:
@@ -643,3 +672,40 @@ async def test_catalog_prices_carry_the_customers_markup(
 
     assert plain == Decimal("9.99")
     assert marked == Decimal("14.99")  # 9.99 + 50%, rounded to cents
+
+
+async def test_catalog_drops_an_exhausted_plan_discount_only_for_that_plan(
+    plan_repository: PlanRepository,
+    uow: UnitOfWork,
+) -> None:
+    session = plan_repository.session
+    buyer = await UserRepository(session).create(
+        CreateUserDto(name="limit-buyer", telegram_id=900_313)
+    )
+    used_id = await _plan_with_access(plan_repository, "limitUsed", PlanAvailability.ALL)
+    fresh_id = await _plan_with_access(plan_repository, "limitFresh", PlanAvailability.ALL)
+    for plan_id in (used_id, fresh_id):
+        await plan_repository.update_discount(
+            UpdatePlanDiscountDto(
+                plan_id=plan_id,
+                discount_percent=30,
+                discount_starts_at=None,
+                discount_ends_at=None,
+                discount_purchase_limit=1,
+            )
+        )
+    transactions = TransactionRepository(session)
+    bought = await transactions.create(
+        replace(
+            _order_dto(user_id=buyer.id, plan_id=used_id, idempotency_key="catalog-limit"),
+            plan_discount_percent=30,
+        )
+    )
+    await transactions.mark_status(bought.id, TransactionStatus.PAID)
+
+    plans = {plan.id: plan for plan in (await _use_case(plan_repository, uow)(buyer)).plans}
+
+    assert plans[used_id].discount_percent == 0
+    assert all(p.discounted_price is None for p in plans[used_id].durations[0].prices)
+    assert plans[fresh_id].discount_percent == 30
+    assert all(p.discounted_price is not None for p in plans[fresh_id].durations[0].prices)

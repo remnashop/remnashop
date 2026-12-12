@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
 from typing import Optional
@@ -478,6 +479,7 @@ def _activate_use_case(
         PlanRepository(promocode_repository.session),
         make_eligibility(promocode_repository.session),
         ReferralRepository(promocode_repository.session),
+        TransactionRepository(promocode_repository.session),
         user_repository,
         purchase_use_case,
         uow,
@@ -895,37 +897,39 @@ async def test_activate_prior_customers_only_refuses_a_customer_since_the_code(
     event_publisher,
 ) -> None:
     # the NEW code of the same campaign bought the subscription after this code existed
-    old_customer = await user_repository.create(CreateUserDto(name="Old", telegram_id=914))
-    newcomer = await user_repository.create(CreateUserDto(name="New", telegram_id=915))
-    promo = await promocode_repository.create(
-        CreatePromocodeDto(
-            code="LOYALONLY",
-            reward_type=PromocodeRewardType.PERSONAL_DISCOUNT,
-            reward=10,
-            availability=PromocodeAvailability.EXISTING,
-            prior_customers_only=True,
-            is_reusable=True,
-        )
-    )
-    for user, panel_id in ((old_customer, 914_001), (newcomer, 915_001)):
-        await subscription_repository.create(
-            CreateSubscriptionDto(
-                user_id=user.id,
-                remnawave_user_id=panel_id,
-                status=SubscriptionStatus.ACTIVE,
-                traffic_limit=100,
-                device_limit=3,
-                expire_at=datetime_now() + timedelta(days=30),
-                url=f"https://example.com/sub/{panel_id}",
-                plan_snapshot=make_plan_snapshot(),
+    # committed: a refused activation rolls its own transaction back
+    async with uow:
+        old_customer = await user_repository.create(CreateUserDto(name="Old", telegram_id=914))
+        newcomer = await user_repository.create(CreateUserDto(name="New", telegram_id=915))
+        promo = await promocode_repository.create(
+            CreatePromocodeDto(
+                code="LOYALONLY",
+                reward_type=PromocodeRewardType.PERSONAL_DISCOUNT,
+                reward=10,
+                availability=PromocodeAvailability.EXISTING,
+                prior_customers_only=True,
+                is_reusable=True,
             )
         )
-    # imported from the panel after the code: as old as its panel user
-    await subscription_repository.session.execute(
-        update(Subscription)
-        .where(Subscription.user_id == old_customer.id)
-        .values(panel_created_at=promo.created_at - timedelta(days=1))
-    )
+        for user, panel_id in ((old_customer, 914_001), (newcomer, 915_001)):
+            await subscription_repository.create(
+                CreateSubscriptionDto(
+                    user_id=user.id,
+                    remnawave_user_id=panel_id,
+                    status=SubscriptionStatus.ACTIVE,
+                    traffic_limit=100,
+                    device_limit=3,
+                    expire_at=datetime_now() + timedelta(days=30),
+                    url=f"https://example.com/sub/{panel_id}",
+                    plan_snapshot=make_plan_snapshot(),
+                )
+            )
+        # imported from the panel after the code: as old as its panel user
+        await subscription_repository.session.execute(
+            update(Subscription)
+            .where(Subscription.user_id == old_customer.id)
+            .values(panel_created_at=promo.created_at - timedelta(days=1))
+        )
     use_case = _activate_use_case(
         promocode_repository,
         subscription_repository,
@@ -979,22 +983,26 @@ async def test_activate_invited_availability_requires_a_referrer(
     uow,
     event_publisher,
 ) -> None:
-    unreferred_actor = await user_repository.create(
-        CreateUserDto(name="Unreferred", telegram_id=305)
-    )
-    referred_actor = await user_repository.create(CreateUserDto(name="Referred", telegram_id=306))
-    referrer = await user_repository.create(CreateUserDto(name="Referrer", telegram_id=307))
-    await referral_repository.create_referral(
-        referrer_id=referrer.id, referred_id=referred_actor.id, level=1
-    )
-    await promocode_repository.create(
-        CreatePromocodeDto(
-            code="INVITEONLY",
-            reward_type=PromocodeRewardType.PERSONAL_DISCOUNT,
-            reward=10,
-            availability=PromocodeAvailability.INVITED,
+    # committed: a refused activation rolls its own transaction back
+    async with uow:
+        unreferred_actor = await user_repository.create(
+            CreateUserDto(name="Unreferred", telegram_id=305)
         )
-    )
+        referred_actor = await user_repository.create(
+            CreateUserDto(name="Referred", telegram_id=306)
+        )
+        referrer = await user_repository.create(CreateUserDto(name="Referrer", telegram_id=307))
+        await referral_repository.create_referral(
+            referrer_id=referrer.id, referred_id=referred_actor.id, level=1
+        )
+        await promocode_repository.create(
+            CreatePromocodeDto(
+                code="INVITEONLY",
+                reward_type=PromocodeRewardType.PERSONAL_DISCOUNT,
+                reward=10,
+                availability=PromocodeAvailability.INVITED,
+            )
+        )
     use_case = _activate_use_case(
         promocode_repository,
         subscription_repository,
@@ -1446,7 +1454,7 @@ def _order(user_id: int, *, promocode_id: Optional[int], final_price: str) -> Cr
         channel=PurchaseChannel.CABINET,
         user_id=user_id,
         plan_id=None,
-        plan_snapshot=make_plan_snapshot(),
+        plan_snapshot=make_plan_snapshot(price_paid=Decimal(final_price)),
         duration_days=30,
         currency=Currency.RUB,
         purchase_type=PurchaseType.NEW,
@@ -1538,7 +1546,7 @@ async def _plan_with_subscription(
             status=SubscriptionStatus.ACTIVE,
             traffic_limit=0,
             device_limit=0,
-            expire_at=datetime_now(),
+            expire_at=datetime_now() + timedelta(days=30),
             url="https://example.test/sub",
             plan_snapshot=make_plan_snapshot(plan_id=plan.id),
         )
@@ -1961,3 +1969,80 @@ async def test_list_promocode_activated_users_hides_staff_without_admins_manage(
 
     assert ([u.user_id for u in hidden], hidden_total) == ([customer.id], 1)
     assert shown_total == 2 and {u.user_id for u in shown} == {customer.id, staff.id}
+
+
+async def _one_purchase_actor(
+    promocode_repository: PromocodeRepository,
+    user_repository: UserRepository,
+    *,
+    paid: int,
+    others: tuple[str, ...] = (),
+) -> UserDto:
+    actor = await user_repository.create(
+        CreateUserDto(name="buyer", telegram_id=uuid4().int % 10**9)
+    )
+    orders = TransactionRepository(promocode_repository.session)
+    for _ in range(paid):
+        order = await orders.create(_order(actor.id, promocode_id=None, final_price="400"))
+        await orders.mark_status(order.id, TransactionStatus.PAID)
+    for kind in others:
+        data = _order(actor.id, promocode_id=None, final_price="0" if kind == "free" else "400")
+        if kind == "test":
+            data = replace(data, is_test=True)
+        order = await orders.create(data)
+        if kind == "refunded":
+            await orders.mark_status(order.id, TransactionStatus.REFUNDED)
+        elif kind != "pending":
+            await orders.mark_status(order.id, TransactionStatus.PAID)
+    return actor
+
+
+@pytest.mark.parametrize(
+    ("paid", "others", "allowed"),
+    [
+        (0, (), False),
+        (1, (), True),
+        (2, (), False),
+        # not purchases: unpaid, refunded, free and test orders
+        (1, ("pending", "refunded", "free", "test"), True),
+        (0, ("pending", "refunded", "free", "test"), False),
+        (2, ("refunded",), False),
+    ],
+)
+async def test_activate_one_purchase_availability_counts_paid_orders(
+    promocode_repository: PromocodeRepository,
+    subscription_repository: SubscriptionRepository,
+    user_repository: UserRepository,
+    remnawave_sdk,
+    uow,
+    event_publisher,
+    paid: int,
+    others: tuple[str, ...],
+    allowed: bool,
+) -> None:
+    actor = await _one_purchase_actor(
+        promocode_repository, user_repository, paid=paid, others=others
+    )
+    await promocode_repository.create(
+        CreatePromocodeDto(
+            code="ONEBUY",
+            reward_type=PromocodeRewardType.PERSONAL_DISCOUNT,
+            reward=10,
+            availability=PromocodeAvailability.ONE_PURCHASE,
+        )
+    )
+    use_case = _activate_use_case(
+        promocode_repository,
+        subscription_repository,
+        user_repository,
+        remnawave_sdk,
+        uow,
+        event_publisher,
+    )
+
+    if allowed:
+        await use_case(actor, ActivatePromocodeDto(code="ONEBUY"))
+        return
+    with pytest.raises(ValidationError) as refused:
+        await use_case(actor, ActivatePromocodeDto(code="ONEBUY"))
+    assert refused.value.code is ErrorCode.PROMOCODE_ONE_PURCHASE_ONLY

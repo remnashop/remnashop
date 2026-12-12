@@ -147,7 +147,7 @@ class NodeCardDto:
     is_disabled: bool
     users_online: int
     traffic_used_bytes: Optional[int] = None
-    last_status_change: Optional[datetime] = None
+    offline_since: Optional[datetime] = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -213,6 +213,8 @@ class AttentionKind(StrEnum):
     PANEL_UNAVAILABLE = "panel_unavailable"
     NODE_OFFLINE = "node_offline"
     GATEWAY_FAILURES = "gateway_failures"
+    SIGNUP_SURGE = "signup_surge"
+    TRIAL_SURGE = "trial_surge"
     SMTP_FAILED = "smtp_failed"
     BACKUP_FAILED = "backup_failed"
     BACKUP_OVERDUE = "backup_overdue"

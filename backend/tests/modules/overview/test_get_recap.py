@@ -20,6 +20,7 @@ from app.core.enums import (
 )
 from app.core.exceptions import PermissionDeniedError, RemnawavePanelUnavailableError
 from app.core.utils.time import datetime_now
+from app.modules.event_log import EventLogRepository
 from app.modules.overview.usecases import GetNodesOverviewUseCase, GetRecapUseCase
 from app.modules.pricing.repository import PricingRepository
 from app.modules.settings.repository import SettingsRepository
@@ -54,7 +55,7 @@ def _use_case(
         SubscriptionStatsRepository(session),
         TransactionStatsRepository(session),
         pricing_repository,
-        GetNodesOverviewUseCase(sdk),
+        GetNodesOverviewUseCase(sdk, EventLogRepository(session), uow),
         uow,
         SettingsRepository(session),
     )

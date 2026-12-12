@@ -7,6 +7,9 @@ from app.modules.subscriptions.usecases.admin_list_devices import AdminListDevic
 from app.modules.subscriptions.usecases.admin_reissue_subscription import (
     AdminReissueSubscriptionUseCase,
 )
+from app.modules.subscriptions.usecases.apply_blacklist_subscription_action import (
+    ApplyBlacklistSubscriptionActionUseCase,
+)
 from app.modules.subscriptions.usecases.apply_channel_membership import (
     ApplyChannelMembershipUseCase,
 )
@@ -37,11 +40,15 @@ from app.modules.subscriptions.usecases.get_subscription_panel_diff import (
 from app.modules.subscriptions.usecases.get_traffic_reset_anchor import (
     GetTrafficResetAnchorUseCase,
 )
+from app.modules.subscriptions.usecases.get_user_panel_candidates import (
+    GetUserPanelCandidatesUseCase,
+)
 from app.modules.subscriptions.usecases.grant_addon import GrantAddOnUseCase
 from app.modules.subscriptions.usecases.grant_subscription import GrantSubscriptionUseCase
 from app.modules.subscriptions.usecases.handle_remnawave_webhook import (
     HandleRemnawaveWebhookUseCase,
 )
+from app.modules.subscriptions.usecases.link_panel_user import LinkPanelUserUseCase
 from app.modules.subscriptions.usecases.list_active_plans import ListActivePlansUseCase
 from app.modules.subscriptions.usecases.list_devices import ListDevicesUseCase
 from app.modules.subscriptions.usecases.list_missing_panel_squads import (
@@ -56,6 +63,7 @@ from app.modules.subscriptions.usecases.list_own_subscriptions_usage import (
 )
 from app.modules.subscriptions.usecases.list_panel_squads import ListPanelSquadsUseCase
 from app.modules.subscriptions.usecases.list_subscriptions import ListSubscriptionsUseCase
+from app.modules.subscriptions.usecases.lookup_panel_user import LookupPanelUserUseCase
 from app.modules.subscriptions.usecases.process_remnawave_webhook import (
     ProcessRemnawaveWebhookUseCase,
 )
@@ -78,6 +86,7 @@ from app.modules.subscriptions.usecases.reset_subscription_traffic import (
 from app.modules.subscriptions.usecases.restore_due_panel_configs import (
     RestoreDuePanelConfigsUseCase,
 )
+from app.modules.subscriptions.usecases.revoke_blocked_trial import RevokeBlockedTrialUseCase
 from app.modules.subscriptions.usecases.set_subscription_enabled import (
     SetSubscriptionEnabledUseCase,
 )
@@ -99,6 +108,7 @@ __all__ = [
     "AdminDeleteDeviceUseCase",
     "AdminListDevicesUseCase",
     "AdminReissueSubscriptionUseCase",
+    "ApplyBlacklistSubscriptionActionUseCase",
     "ApplyChannelMembershipUseCase",
     "ChangeSubscriptionPlanUseCase",
     "DeleteAllDevicesUseCase",
@@ -115,9 +125,11 @@ __all__ = [
     "GetSubscriptionPanelDiffUseCase",
     "GetSubscriptionUseCase",
     "GetTrafficResetAnchorUseCase",
+    "GetUserPanelCandidatesUseCase",
     "GrantAddOnUseCase",
     "GrantSubscriptionUseCase",
     "HandleRemnawaveWebhookUseCase",
+    "LinkPanelUserUseCase",
     "ListActivePlansUseCase",
     "ListDevicesUseCase",
     "ListMissingPanelSquadsUseCase",
@@ -126,6 +138,7 @@ __all__ = [
     "ListOwnSubscriptionsUseCase",
     "ListPanelSquadsUseCase",
     "ListSubscriptionsUseCase",
+    "LookupPanelUserUseCase",
     "ProcessRemnawaveWebhookUseCase",
     "PruneIdempotencyKeysUseCase",
     "PublishPanelEventUseCase",
@@ -136,6 +149,7 @@ __all__ = [
     "RenameDeviceUseCase",
     "ResetSubscriptionTrafficUseCase",
     "RestoreDuePanelConfigsUseCase",
+    "RevokeBlockedTrialUseCase",
     "SetSubscriptionEnabledUseCase",
     "StartPanelSyncFromUseCase",
     "StartPanelSyncToUseCase",

@@ -28,9 +28,11 @@ interface ActionMenuProps {
   items: ActionMenuItem[];
   /** a labelled button instead of the ⋮ icon, e.g. in a dialog footer */
   trigger?: { label: string; icon: ComponentType<{ className?: string }> };
+  /** the ⋮ in a Section's header, among its 36px glass buttons */
+  header?: boolean;
 }
 
-export function ActionMenu({ items, trigger }: ActionMenuProps) {
+export function ActionMenu({ items, trigger, header = false }: ActionMenuProps) {
   const [isOpen, setIsOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -50,7 +52,8 @@ export function ActionMenu({ items, trigger }: ActionMenuProps) {
         </Button>
       ) : (
         <IconButton
-          size="8"
+          size={header ? "9" : "8"}
+          tone={header ? "glass" : "default"}
           onClick={() => setIsOpen((open) => !open)}
           aria-expanded={isOpen}
           propagate={{ tap: false }}

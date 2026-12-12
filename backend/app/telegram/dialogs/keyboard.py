@@ -1,7 +1,13 @@
 from collections.abc import Awaitable
 from typing import Any, Optional, Union, cast
 
-from aiogram.types import CallbackQuery, InlineKeyboardButton, KeyboardButton, WebAppInfo
+from aiogram.types import (
+    CallbackQuery,
+    CopyTextButton,
+    InlineKeyboardButton,
+    KeyboardButton,
+    WebAppInfo,
+)
 from aiogram_dialog import StartMode
 from aiogram_dialog.api.internal import RawKeyboard
 from aiogram_dialog.api.protocols import DialogManager, DialogProtocol
@@ -80,6 +86,19 @@ class ConfigKeyboard(Keyboard):
                         InlineKeyboardButton(
                             text=text,
                             switch_inline_query=query,
+                            style=button["style"],
+                            icon_custom_emoji_id=icon_id,
+                        )
+                    )
+                elif variable := catalog.copy_variable_for(button["action_key"]):
+                    value = data.get(variable)
+                    if not value:
+                        # Telegram rejects the whole keyboard over an empty copy_text
+                        continue
+                    rendered_row.append(
+                        InlineKeyboardButton(
+                            text=text,
+                            copy_text=CopyTextButton(text=str(value)),
                             style=button["style"],
                             icon_custom_emoji_id=icon_id,
                         )

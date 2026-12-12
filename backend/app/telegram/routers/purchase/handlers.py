@@ -54,7 +54,7 @@ from app.telegram.i18n import get_translator
 from app.telegram.notice import answer_notice
 from app.telegram.recurring import consent_callback_id
 from app.telegram.routers.legal.handlers import send_recurring_terms
-from app.telegram.states import MainMenu, Purchase
+from app.telegram.states import MainMenu, Purchase, TrialCheck
 
 PAYMENT_URL_KEY: Final[str] = "payment_url"
 # the last order this window created: a new selection's order replaces it
@@ -75,6 +75,8 @@ _IN_BOT: Final[ListPaymentMethodsDto] = ListPaymentMethodsDto(in_telegram=True, 
 LINK_CHOICE_KEY: Final[str] = "link_choice"
 # a running paid subscription a renewal would accept: a new purchase asks first
 RENEW_INSTEAD_KEY: Final[str] = "renew_instead"
+# the only such subscription: the window renews it in one tap
+RENEW_TARGET_KEY: Final[str] = "renew_target"
 _ERROR_KEYS: Final[dict[ErrorCode, str]] = {
     ErrorCode.PAYMENTS_DISABLED: "ntf-access.payments-disabled",
     ErrorCode.PLAN_NOT_FOUND: "ntf-purchase.plan-unavailable",
@@ -426,6 +428,8 @@ async def select_duration(
                 "payment_method": m.method.value if m.method is not None else None,
                 "name_key": _method_name_key(m, split),
                 "currency": m.currency.value,
+                "markup_percent": str(quotes[_method_id(m)].method_markup_percent),
+                "min_amount": quotes[_method_id(m)].min_amount_raise > 0,
                 "requires_email": m.requires_email,
                 "recurring_available": m.recurring_available,
                 "recurring_required": m.recurring_required,
@@ -504,12 +508,19 @@ async def on_purchase_start(
         by_link or retry
     ):
         # only what a renewal would accept: a plan closed to renewal turns it into a plan change
-        manager.dialog_data[RENEW_INSTEAD_KEY] = False
+        renewable: list[SubscriptionDto] = []
         for subscription in _running_paid(subscriptions):
             renewal = ListActivePlansDto(renew_subscription_id=subscription.id)
             if (await list_active_plans(user, renewal)).plans:
-                manager.dialog_data[RENEW_INSTEAD_KEY] = True
-                break
+                renewable.append(subscription)
+                if len(renewable) > 1:
+                    break
+        manager.dialog_data[RENEW_INSTEAD_KEY] = bool(renewable)
+        manager.dialog_data[RENEW_TARGET_KEY] = (
+            {"id": renewable[0].id, "plan_id": renewable[0].plan_snapshot.plan_id}
+            if len(renewable) == 1
+            else None
+        )
     methods = await list_payment_methods(user, _IN_BOT) if retry else None
     key = await start_purchase_steps(
         manager, catalog, subscriptions, methods, checkout_quoter(user, manager, quote_checkout)
@@ -568,6 +579,10 @@ async def on_duration_back(
             await dialog_manager.switch_to(Purchase.LINK_CHOICE)
         else:
             await dialog_manager.start(MainMenu.MAIN, mode=StartMode.RESET_STACK)
+    elif data.get("purchase_type") == PurchaseType.RENEW.value and data.get(RENEW_TARGET_KEY):
+        data["purchase_type"] = PurchaseType.NEW.value
+        data.pop(SELECTED_SUBSCRIPTION_KEY, None)
+        await dialog_manager.switch_to(Purchase.NEW_CHOICE)
     elif data.get("purchase_type") == PurchaseType.RENEW.value:
         await dialog_manager.done()
     else:
@@ -580,6 +595,17 @@ async def on_link_renew(
     data = dialog_manager.dialog_data
     data["purchase_type"] = PurchaseType.RENEW.value
     data[SELECTED_SUBSCRIPTION_KEY] = int(dialog_manager.item_id)  # type: ignore[attr-defined]
+    await dialog_manager.switch_to(Purchase.DURATION)
+
+
+async def on_renew_instead(
+    callback: CallbackQuery, widget: Button, dialog_manager: DialogManager
+) -> None:
+    data = dialog_manager.dialog_data
+    target = data[RENEW_TARGET_KEY]
+    data["purchase_type"] = PurchaseType.RENEW.value
+    data[SELECTED_SUBSCRIPTION_KEY] = target["id"]
+    data["plan_id"] = target["plan_id"]
     await dialog_manager.switch_to(Purchase.DURATION)
 
 
@@ -657,6 +683,10 @@ async def on_confirm(
     try:
         result = await create_checkout(user, checkout_data(dialog_manager))
     except AppError as error:
+        if error.code is ErrorCode.CAPTCHA_FAILED:
+            await callback.answer()
+            await dialog_manager.start(TrialCheck.MAIN, data={"checkout": True})
+            return
         if error.code is ErrorCode.PAYMENTS_DISABLED:
             # the text promises a message once payments are back
             await join_payment_waitlist(user)

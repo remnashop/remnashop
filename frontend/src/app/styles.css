@@ -365,8 +365,10 @@ textarea::-webkit-resizer {
    rightmost --scrollbar-size (the scrollbar), which gets an opaque layer so
    the scrollbar, painted in the same box, doesn't fade too. */
 .scroll-fade-top {
+  /* own name: --fade-top-size would be inherited by a .scroll-fade-y inside */
+  --page-fade-size: 24px;
   -webkit-mask-image:
-    linear-gradient(to bottom, transparent, black 24px),
+    linear-gradient(to bottom, transparent, black var(--page-fade-size)),
     linear-gradient(black, black);
   -webkit-mask-size:
     calc(100% - var(--scrollbar-size)) 100%,
@@ -374,7 +376,7 @@ textarea::-webkit-resizer {
   -webkit-mask-position: left top, right top;
   -webkit-mask-repeat: no-repeat, no-repeat;
   mask-image:
-    linear-gradient(to bottom, transparent, black 24px),
+    linear-gradient(to bottom, transparent, black var(--page-fade-size)),
     linear-gradient(black, black);
   mask-size:
     calc(100% - var(--scrollbar-size)) 100%,

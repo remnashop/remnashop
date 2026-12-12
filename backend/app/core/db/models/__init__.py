@@ -13,6 +13,7 @@ from app.core.db.models.backup_run import BackupRun
 from app.core.db.models.backup_settings import BackupSettings
 from app.core.db.models.banner import Banner
 from app.core.db.models.blacklist import Blacklist
+from app.core.db.models.blacklist_settings import BlacklistSettings
 from app.core.db.models.blacklist_source import BlacklistSource
 from app.core.db.models.bot_command import BotCommand
 from app.core.db.models.bot_requirements import BotRequirements
@@ -83,6 +84,7 @@ __all__ = [
     "BackupSettings",
     "Banner",
     "Blacklist",
+    "BlacklistSettings",
     "BlacklistSource",
     "BotCommand",
     "BotRequirements",

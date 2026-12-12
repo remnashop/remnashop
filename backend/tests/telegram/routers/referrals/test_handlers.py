@@ -198,8 +198,10 @@ def test_every_catalog_action_has_a_bound_handler() -> None:
         assert {
             key
             for key in catalog.action_keys()
-            # an inline action opens the chat picker, nothing to call back
-            if not catalog.has_action_handler(key) and catalog.inline_query_for(key) is None
+            # an inline or copy action is done by Telegram, nothing to call back
+            if not catalog.has_action_handler(key)
+            and catalog.inline_query_for(key) is None
+            and catalog.copy_variable_for(key) is None
         } == set()
     finally:
         catalog._reset_for_tests()

@@ -172,6 +172,12 @@ class SettingsRepository:
         row.channel_id = data.channel_id
         row.channel_url = data.channel_url
         row.trial_channel_guard = data.trial_channel_guard
+        if data.trial_captcha_enabled is not None:
+            row.trial_captcha_enabled = data.trial_captcha_enabled
+        if data.trial_captcha_mode is not None:
+            row.trial_captcha_mode = data.trial_captcha_mode
+        row.revoke_trial_on_channel_leave = data.revoke_trial_on_channel_leave
+        row.revoke_trial_on_bot_block = data.revoke_trial_on_bot_block
 
         await self.session.flush()
         await self.session.refresh(row)
@@ -315,6 +321,8 @@ class SettingsRepository:
             shader_base=row.shader_base,
             shader_tones=row.shader_tones,
             shader_enabled=row.shader_enabled,
+            snow_enabled=row.snow_enabled,
+            snow_drifts_enabled=row.snow_drifts_enabled,
             has_logo=row.logo_extension is not None,
             has_favicon=row.favicon_extension is not None,
             has_app_icon=row.app_icon_extension is not None,
@@ -356,6 +364,8 @@ class SettingsRepository:
         row.shader_base = None
         row.shader_tones = None
         row.shader_enabled = True
+        row.snow_enabled = False
+        row.snow_drifts_enabled = False
 
         await self.session.flush()
         await self.session.refresh(row)

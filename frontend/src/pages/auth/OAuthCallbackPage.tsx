@@ -1,4 +1,3 @@
-import { Loader2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -11,7 +10,7 @@ import { consumeOAuthFlow } from "@shared/lib/oauth-flow";
 import { toast } from "@shared/lib/toast";
 import { saveAccessToken } from "@shared/lib/token-storage";
 import { useDocumentTitle } from "@shared/lib/use-document-title";
-import { GLASS_STANDALONE_CARD_CLASS, SCREEN_TITLE_CLASS } from "@shared/ui/classes";
+import { EYEBROW_TYPE_CLASS, MESSAGE_TITLE_CLASS } from "@shared/ui/classes";
 import { LanguagePicker } from "@widgets/language-picker/LanguagePicker";
 
 function isOAuthProvider(value: string | undefined): value is OAuthProvider {
@@ -70,21 +69,20 @@ export function OAuthCallbackScreen() {
   const brandName = useBrandName();
 
   return (
-    // the sign-in page's brand and card, holding the wait
-    <div className="relative flex min-h-screen flex-col items-center justify-center px-4">
+    // the shop's mark inside a spinning ring
+    <div className="relative flex min-h-screen flex-col items-center justify-center gap-8 px-4 text-center">
       <div className="absolute right-4 top-4">
         <LanguagePicker />
       </div>
 
-      <div className="flex w-full max-w-sm flex-col items-center gap-6">
-        <div className="flex items-center gap-3">
-          <BrandMark className="size-9 shrink-0 text-primary" />
-          <h1 className={SCREEN_TITLE_CLASS}>{brandName}</h1>
-        </div>
-        <div className={`flex w-full flex-col items-center gap-3 text-center ${GLASS_STANDALONE_CARD_CLASS}`}>
-          <Loader2 className="size-6 animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">{t("auth.oauth.completingSignIn")}</p>
-        </div>
+      <div className="relative flex size-44 items-center justify-center text-primary">
+        <span className="absolute inset-0 animate-spin rounded-full border-2 border-white/10 border-t-primary drop-shadow-[0_0_16px_currentColor] [animation-duration:1.4s]" />
+        <BrandMark className="size-20" />
+      </div>
+      <div className="flex flex-col items-center gap-3">
+        <span className={`${EYEBROW_TYPE_CLASS} text-primary`}>{brandName}</span>
+        <h1 className={MESSAGE_TITLE_CLASS}>{t("auth.oauth.completingSignIn")}</h1>
+        <p className="max-w-md text-base text-muted-foreground">{t("auth.oauth.completingSignInHint")}</p>
       </div>
     </div>
   );

@@ -206,6 +206,21 @@ export async function getSubscriptionPanelDiff(
   return apiGet<SubscriptionPanelDiff>(`/subscriptions/${subscriptionId}/panel-diff`, signal);
 }
 
+export type UserPanelCandidates = ApiSchema<"UserPanelCandidatesResponse">;
+export type PanelCandidate = ApiSchema<"PanelCandidateResponse">;
+
+export function getUserPanelCandidates(userId: number, signal?: AbortSignal): Promise<UserPanelCandidates> {
+  return apiGet<UserPanelCandidates>(`/users/${userId}/panel-candidates`, signal);
+}
+
+export function lookupPanelUser(userId: number, query: string): Promise<PanelCandidate> {
+  return apiGet<PanelCandidate>(`/users/${userId}/panel-candidates/lookup?query=${encodeURIComponent(query)}`);
+}
+
+export function linkPanelUser(userId: number, body: ApiSchema<"LinkPanelUserRequest">): Promise<SubscriptionListItem> {
+  return apiPost<SubscriptionListItem, ApiSchema<"LinkPanelUserRequest">>(`/users/${userId}/actions/link-panel-user`, body);
+}
+
 export const pullSubscriptionFromPanel = (subscriptionId: number) =>
   subscriptionAction(subscriptionId, "pull-from-panel");
 export const pushSubscriptionToPanel = (subscriptionId: number, squadReplacements: SquadReplacements = {}) =>

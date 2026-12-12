@@ -37,6 +37,7 @@ export function RevenueCard({ refreshKey }: { refreshKey: number }) {
       description={t("dashboard.revenue.description")}
       aside={
         <SegmentedPills
+          compact
           value={days}
           onChange={setDays}
           options={PERIODS.map((value) => ({ value, label: t("dashboard.periodDays", { count: value }) }))}

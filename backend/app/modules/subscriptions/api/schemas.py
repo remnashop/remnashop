@@ -19,7 +19,13 @@ from app.core.enums import (
 )
 from app.core.security.connect_signature import sign_subscription_url
 from app.core.utils.telegram_text import PREMIUM_EMOJI_RE
-from app.modules.subscriptions.dto import GetAvailableTrialDto, PlanSnapshot, SubscriptionDto
+from app.modules.subscriptions.dto import (
+    GetAvailableTrialDto,
+    PanelCandidateState,
+    PanelMatch,
+    PlanSnapshot,
+    SubscriptionDto,
+)
 from app.modules.subscriptions.events import PanelSyncDirection
 from app.modules.subscriptions.plan_snapshot_response import PlanSnapshotResponse
 
@@ -330,6 +336,11 @@ class PanelSyncPushRequest(BaseModel):
     squad_replacements: dict[UUID, Optional[UUID]] = Field(default_factory=dict)
 
 
+class LinkPanelUserRequest(BaseModel):
+    remnawave_user_id: int
+    respect_subscription_limit: bool = True
+
+
 class PushToPanelRequest(BaseModel):
     # a squad gone from the panel -> its replacement, null drops it
     squad_replacements: dict[UUID, Optional[UUID]] = Field(default_factory=dict)
@@ -379,3 +390,30 @@ class SubscriptionPanelDiffResponse(ResponseModel):
     missing_in_panel: bool
     fields: list[PanelFieldDiffResponse]
     missing_squads: list[MissingSquadResponse]
+
+
+class UserPanelSubscriptionResponse(ResponseModel):
+    subscription: SubscriptionResponse
+    diff: SubscriptionPanelDiffResponse
+
+
+class PanelCandidateResponse(ResponseModel):
+    remnawave_user_id: int
+    username: str
+    status: SubscriptionStatus
+    expire_at: datetime
+    traffic_limit: int
+    device_limit: int
+    tag: Optional[str]
+    telegram_id: Optional[int]
+    email: Optional[str]
+    matched_by: list[PanelMatch]
+    state: PanelCandidateState
+    linked_user_id: Optional[int]
+    linked_subscription_id: Optional[int]
+    plan_name: str
+
+
+class UserPanelCandidatesResponse(ResponseModel):
+    subscriptions: list[UserPanelSubscriptionResponse]
+    candidates: list[PanelCandidateResponse]

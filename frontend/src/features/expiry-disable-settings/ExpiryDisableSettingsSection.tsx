@@ -1,4 +1,4 @@
-import { Power, PowerOff } from "lucide-react";
+import { PowerOff } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -8,12 +8,12 @@ import { getErrorMessage } from "@shared/api/http";
 import { blockNonIntegerKeys, parseRequiredInt } from "@shared/lib/number-input";
 import { toast } from "@shared/lib/toast";
 import { useAsyncResource } from "@shared/lib/use-async-resource";
+import { FieldHint } from "@shared/ui/FieldHint";
 import { ErrorState } from "@shared/ui/glass/EmptyState";
 import { Field } from "@shared/ui/glass/Field";
 import { Input } from "@shared/ui/glass/Input";
-import { Row } from "@shared/ui/glass/Row";
-import { Section, SectionFields, SectionRows } from "@shared/ui/glass/Section";
-import { Switch } from "@shared/ui/glass/Switch";
+import { Section, SectionFields } from "@shared/ui/glass/Section";
+import { StatusSwitch } from "@shared/ui/glass/StatusSwitch";
 import { SaveFooter } from "@shared/ui/SaveFooter";
 import { Spinner } from "@shared/ui/Spinner";
 
@@ -71,72 +71,81 @@ export function ExpiryDisableSettingsSection() {
     <form onSubmit={(event) => void handleSubmit(event)}>
       <Section
         icon={PowerOff}
-        title={t("settings.expiryDisable.title")}
+        title={
+          <>
+            {t("settings.expiryDisable.title")}
+            <FieldHint text={t("settings.expiryDisable.enabledHint")} />
+          </>
+        }
         description={t("settings.expiryDisable.description")}
+        aside={
+          saved !== null && (
+            <StatusSwitch
+              checked={enabled}
+              onChange={setEnabled}
+              saved={saved.expiry_disable_enabled}
+              disabled={!canManage}
+              label={t(saved.expiry_disable_enabled ? "settings.expiryDisable.status.enabled" : "settings.expiryDisable.status.disabled")}
+            />
+          )
+        }
         footer={state.kind === "ready" && canManage && <SaveFooter dirty={dirty} saving={isSubmitting} />}
       >
         {state.kind === "loading" && <Spinner size="card" />}
         {state.kind === "error" && <ErrorState text={t("common.loadError")} />}
         {state.kind === "ready" && (
           <fieldset disabled={!canManage} className="contents">
-            <SectionRows>
-              <Row
-                icon={Power}
-                label={t("settings.expiryDisable.enabledLabel")}
-                hint={t("settings.expiryDisable.enabledHint")}
-              >
-                <Switch checked={enabled} onChange={setEnabled} />
-              </Row>
-            </SectionRows>
-            <SectionFields flush>
-              <Field
-                label={t("settings.expiryDisable.afterDaysLabel")}
-                htmlFor="expiry-disable-after"
-                info={t("settings.expiryDisable.afterDaysHint")}
-                error={
-                  afterValue === undefined
-                    ? t("errors.validation.min", { min: 1 })
-                    : parsedAfter === undefined
-                      ? t("errors.validation.max", { max: MAX_DAYS })
-                      : undefined
-                }
-              >
-                <Input
-                  id="expiry-disable-after"
-                  type="number"
-                  onKeyDown={blockNonIntegerKeys}
-                  step="1"
-                  min="1"
-                  max={MAX_DAYS}
-                  suffix={t("common.daysSuffix")}
-                  value={afterDays}
-                  onChange={(event) => setAfterDays(event.target.value)}
-                />
-              </Field>
-              <Field
-                label={t("settings.expiryDisable.warnDaysLabel")}
-                htmlFor="expiry-disable-warn"
-                info={t("settings.expiryDisable.warnDaysHint")}
-                error={
-                  parsedWarn === undefined
-                    ? t("errors.validation.min", { min: 0 })
-                    : warnTooLong
-                      ? t("errors.validation.max", { max: parsedAfter })
-                      : undefined
-                }
-              >
-                <Input
-                  id="expiry-disable-warn"
-                  type="number"
-                  onKeyDown={blockNonIntegerKeys}
-                  step="1"
-                  min="0"
-                  suffix={t("common.daysSuffix")}
-                  value={warnDays}
-                  onChange={(event) => setWarnDays(event.target.value)}
-                />
-              </Field>
-            </SectionFields>
+            <div className={`transition-opacity ${enabled ? "" : "opacity-45"}`}>
+              <SectionFields>
+                <Field
+                  label={t("settings.expiryDisable.afterDaysLabel")}
+                  htmlFor="expiry-disable-after"
+                  info={t("settings.expiryDisable.afterDaysHint")}
+                  error={
+                    afterValue === undefined
+                      ? t("errors.validation.min", { min: 1 })
+                      : parsedAfter === undefined
+                        ? t("errors.validation.max", { max: MAX_DAYS })
+                        : undefined
+                  }
+                >
+                  <Input
+                    id="expiry-disable-after"
+                    type="number"
+                    onKeyDown={blockNonIntegerKeys}
+                    step="1"
+                    min="1"
+                    max={MAX_DAYS}
+                    suffix={t("common.daysSuffix")}
+                    value={afterDays}
+                    onChange={(event) => setAfterDays(event.target.value)}
+                  />
+                </Field>
+                <Field
+                  label={t("settings.expiryDisable.warnDaysLabel")}
+                  htmlFor="expiry-disable-warn"
+                  info={t("settings.expiryDisable.warnDaysHint")}
+                  error={
+                    parsedWarn === undefined
+                      ? t("errors.validation.min", { min: 0 })
+                      : warnTooLong
+                        ? t("errors.validation.max", { max: parsedAfter })
+                        : undefined
+                  }
+                >
+                  <Input
+                    id="expiry-disable-warn"
+                    type="number"
+                    onKeyDown={blockNonIntegerKeys}
+                    step="1"
+                    min="0"
+                    suffix={t("common.daysSuffix")}
+                    value={warnDays}
+                    onChange={(event) => setWarnDays(event.target.value)}
+                  />
+                </Field>
+              </SectionFields>
+            </div>
           </fieldset>
         )}
       </Section>

@@ -39,12 +39,16 @@ function PlanDiscountDialogBody({ plan, onSaved }: Pick<PlanDiscountDialogProps,
   const [percent, setPercent] = useState(String(plan.discount_percent));
   const [startsOn, setStartsOn] = useState(plan.discount_starts_at ? toIsoDate(new Date(plan.discount_starts_at)) : "");
   const [lastDay, setLastDay] = useState(isoToLastDay(plan.discount_ends_at));
+  const [limit, setLimit] = useState(plan.discount_purchase_limit == null ? "" : String(plan.discount_purchase_limit));
 
   const startsAt = startToIso(startsOn);
   const endsAt = lastDayToIso(lastDay);
   const percentValue = Number(percent);
   const isPercentInvalid = !Number.isInteger(percentValue) || percentValue < 0 || percentValue > 100;
   const isWindowInvalid = startsAt !== null && endsAt !== null && startsAt >= endsAt;
+  const limitValue = limit.trim() === "" ? null : Number(limit);
+  const isLimitInvalid = limitValue !== null && (!Number.isInteger(limitValue) || limitValue < 1);
+  const isInvalid = isPercentInvalid || isWindowInvalid || isLimitInvalid;
   const status = planDiscountStatus({
     ...plan,
     discount_percent: isPercentInvalid ? 0 : percentValue,
@@ -54,13 +58,14 @@ function PlanDiscountDialogBody({ plan, onSaved }: Pick<PlanDiscountDialogProps,
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    if (isPercentInvalid || isWindowInvalid) return;
+    if (isInvalid) return;
     setIsSubmitting(true);
     try {
       const updated = await updatePlanDiscount(plan.id, {
         discount_percent: percentValue,
         discount_starts_at: startsAt,
         discount_ends_at: endsAt,
+        discount_purchase_limit: limitValue,
       });
       toast.success(t("plans.discount.saved"));
       onSaved(updated);
@@ -117,6 +122,19 @@ function PlanDiscountDialogBody({ plan, onSaved }: Pick<PlanDiscountDialogProps,
                 />
               </Field>
             </div>
+            <Field label={t("plans.discount.limitLabel")} htmlFor="plan-discount-limit" hint={t("plans.discount.limitHint")}>
+              <Input
+                id="plan-discount-limit"
+                type="number"
+                min={1}
+                step="1"
+                onKeyDown={blockNonIntegerKeys}
+                placeholder={t("plans.discount.limitPlaceholder")}
+                value={limit}
+                aria-invalid={isLimitInvalid}
+                onChange={(event) => setLimit(event.target.value)}
+              />
+            </Field>
             <p className="text-xs text-muted-foreground">{t("plans.discount.stackingHint")}</p>
           </div>
         </div>
@@ -130,7 +148,7 @@ function PlanDiscountDialogBody({ plan, onSaved }: Pick<PlanDiscountDialogProps,
           <Button variant="glass" type="button" onClick={close}>
             {t("common.cancel")}
           </Button>
-          <Button variant="glassAccent" type="submit" disabled={isPercentInvalid || isWindowInvalid} isLoading={isSubmitting}>
+          <Button variant="glassAccent" type="submit" disabled={isInvalid} isLoading={isSubmitting}>
             {t("common.save")}
           </Button>
         </div>

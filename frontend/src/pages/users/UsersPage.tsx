@@ -49,7 +49,7 @@ const KPIS: Kpi[] = ["all", "subscribed", "churned", "blocked"];
 const FILTER_DEBOUNCE_MS = 200;
 
 const ROW_GRID_CLASSNAME =
-  "grid grid-cols-[32px_minmax(0,1fr)_100px_90px_130px_32px] items-center gap-3";
+  "grid grid-cols-[32px_minmax(0,1fr)_100px_110px_130px_130px_32px] items-center gap-3";
 
 const YES_DOT = dotIcon("bg-success");
 const NO_DOT = dotIcon("bg-muted-foreground");
@@ -301,7 +301,7 @@ export function UsersPage() {
         {state.kind === "ready" && state.items.length === 0 && <EmptyState text={t(hasFilters ? "users.noMatches" : "users.empty")} size="page" />}
         {state.kind === "ready" && state.items.length > 0 && (
           <div className={LIST_SCROLL_X_CLASS}>
-            <div className="min-w-[720px]">
+            <div className="min-w-[860px]">
               <div
                 className={`${ROW_GRID_CLASSNAME} ${GLASS_LIST_HEAD_CLASS}`}
               >
@@ -309,6 +309,7 @@ export function UsersPage() {
                 {sortHeader("channels", t("users.columns.channels"))}
                 {sortHeader("subscriptions", t("users.columns.subscriptions"))}
                 {sortHeader("created_at", t("users.columns.registered"))}
+                {sortHeader("last_seen", t("users.columns.lastSeen"))}
                 <span />
               </div>
               <div className={LIST_BODY_CLASS}>
@@ -472,6 +473,22 @@ export function UsersPage() {
                             <span className="block text-xs text-muted-foreground">
                               {formatRelative(user.created_at, i18n.language)}
                             </span>
+                          </>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">—</span>
+                        )}
+                      </span>
+                      <span className="tabular-nums">
+                        {user.last_seen_at ? (
+                          <>
+                            <span className="block text-sm text-foreground">
+                              {formatRelative(user.last_seen_at, i18n.language)}
+                            </span>
+                            {user.last_seen_channel && (
+                              <span className="block text-xs text-muted-foreground">
+                                {t(`users.lastSeenChannel.${user.last_seen_channel}`)}
+                              </span>
+                            )}
                           </>
                         ) : (
                           <span className="text-sm text-muted-foreground">—</span>

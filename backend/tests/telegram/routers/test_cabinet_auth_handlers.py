@@ -5,11 +5,18 @@ import pytest
 from redis.asyncio import Redis
 
 from app.core.config import AppConfig
-from app.core.constants import ICON_ID_KEY_SUFFIX, TTL_5M
+from app.core.constants import (
+    ICON_ID_KEY_SUFFIX,
+    TELEGRAM_LINK_CONFIRM_PREFIX,
+    TELEGRAM_LINK_DECLINE_PREFIX,
+    TTL_5M,
+)
 from app.core.enums import Locale
 from app.modules.cabinet_auth import DeeplinkStore, InviteCodesDto, IssueBotSignInLinkUseCase
+from app.modules.identity_links.dto import TelegramLinkRequestDto
+from app.modules.identity_links.usecases import AnswerTelegramLinkUseCase
 from app.telegram.routers.cabinet_auth import handlers
-from app.telegram.routers.cabinet_auth.handlers import on_start_webauth
+from app.telegram.routers.cabinet_auth.handlers import on_link_answer, on_start_webauth
 
 
 class _Runner:
@@ -46,7 +53,18 @@ class _Message:
         return sent
 
 
-_USER: Any = SimpleNamespace(language=Locale.EN)
+_USER: Any = SimpleNamespace(id=7, language=Locale.EN)
+
+
+class _Describe:
+    def __init__(self, request: Optional[TelegramLinkRequestDto]) -> None:
+        self._request = request
+
+    async def execute(self, start_token: str) -> Optional[TelegramLinkRequestDto]:
+        return self._request
+
+
+_NO_REQUEST: Any = _Describe(None)
 
 
 @pytest.fixture(autouse=True)
@@ -67,7 +85,12 @@ async def test_start_sends_a_one_time_sign_in_button(
     message = _Message(f"/start webauth_{start}")
 
     await on_start_webauth(
-        message, IssueBotSignInLinkUseCase(store, config), _Hub(), _USER, config=config
+        message,
+        IssueBotSignInLinkUseCase(store, config),
+        _Hub(),
+        _USER,
+        config=config,
+        describe_link=_NO_REQUEST,
     )  # type: ignore[arg-type]
 
     assert message.sent[0]["text"] == "ntf-cabinet-login.link"
@@ -89,9 +112,16 @@ async def test_second_start_with_the_same_link_says_expired(
     start = await store.create(InviteCodesDto())
     issue = IssueBotSignInLinkUseCase(store, config)
 
-    await on_start_webauth(_Message(f"/start webauth_{start}"), issue, _Hub(), _USER, config=config)  # type: ignore[arg-type]
+    await on_start_webauth(
+        _Message(f"/start webauth_{start}"),
+        issue,
+        _Hub(),
+        _USER,
+        config=config,
+        describe_link=_NO_REQUEST,
+    )  # type: ignore[arg-type]
     again = _Message(f"/start webauth_{start}")
-    await on_start_webauth(again, issue, _Hub(), _USER, config=config)  # type: ignore[arg-type]
+    await on_start_webauth(again, issue, _Hub(), _USER, config=config, describe_link=_NO_REQUEST)  # type: ignore[arg-type]
 
     assert again.sent[0]["text"] == "ntf-cabinet-login.expired"
     assert again.sent[0]["markup"] is None
@@ -109,6 +139,7 @@ async def test_start_with_unknown_token_says_expired(
         _Hub(),
         _USER,  # type: ignore[arg-type]
         config=config,
+        describe_link=_NO_REQUEST,
     )
 
     assert message.sent[0]["text"] == "ntf-cabinet-login.expired"
@@ -123,7 +154,12 @@ async def test_start_without_a_cabinet_url_sends_no_button(
     message = _Message(f"/start webauth_{start}")
 
     await on_start_webauth(
-        message, IssueBotSignInLinkUseCase(store, config), _Hub(), _USER, config=config
+        message,
+        IssueBotSignInLinkUseCase(store, config),
+        _Hub(),
+        _USER,
+        config=config,
+        describe_link=_NO_REQUEST,
     )  # type: ignore[arg-type]
 
     assert message.sent[0]["text"] == "ntf-cabinet-login.unavailable"
@@ -144,7 +180,7 @@ async def test_link_start_without_an_account_answers_in_the_telegram_language(
         f"/start webauth_{await store.create(InviteCodesDto(), link_user_id=1)}",
         language_code="ru-RU",
     )
-    await on_start_webauth(message, issue, hub, None, config=config)  # type: ignore[arg-type]
+    await on_start_webauth(message, issue, hub, None, config=config, describe_link=_NO_REQUEST)  # type: ignore[arg-type]
     assert hub.locales == ["ru"]
     button = message.sent[0]["markup"].inline_keyboard[0][0]
     assert button.url.startswith("https://cabinet.example.com/link/bot#token=")
@@ -154,7 +190,7 @@ async def test_link_start_without_an_account_answers_in_the_telegram_language(
     other = _Message(
         f"/start webauth_{await store.create(InviteCodesDto(), link_user_id=1)}", language_code="de"
     )
-    await on_start_webauth(other, issue, fallback, None, config=config)  # type: ignore[arg-type]
+    await on_start_webauth(other, issue, fallback, None, config=config, describe_link=_NO_REQUEST)  # type: ignore[arg-type]
     assert fallback.locales == ["en"]
 
 
@@ -167,10 +203,93 @@ async def test_link_start_sends_the_linking_wording(
     message = _Message(f"/start webauth_{start}")
 
     await on_start_webauth(
-        message, IssueBotSignInLinkUseCase(store, config), _Hub(), _USER, config=config
+        message,
+        IssueBotSignInLinkUseCase(store, config),
+        _Hub(),
+        _USER,
+        config=config,
+        describe_link=_NO_REQUEST,
     )  # type: ignore[arg-type]
 
     assert message.sent[0]["text"] == "ntf-cabinet-link.link"
     button = message.sent[0]["markup"].inline_keyboard[0][0]
     assert button.text == "btn-cabinet-link.open-icon btn-cabinet-link.open"
     assert button.url.startswith("https://cabinet.example.com/link/bot#token=")
+
+
+@pytest.mark.parametrize(("user", "key"), [(None, "confirm"), (_USER, "confirm-merge")])
+async def test_confirm_link_start_asks_in_the_bot(
+    redis: Redis, config: AppConfig, monkeypatch: Any, user: Any, key: str
+) -> None:
+    monkeypatch.setattr(config.cabinet, "domain", "cabinet.example.com")
+    store = DeeplinkStore(redis)
+    start = await store.create(InviteCodesDto(), link_user_id=42, confirm_in_bot=True)
+    message = _Message(f"/start webauth_{start}")
+    describe = _Describe(TelegramLinkRequestDto(user_id=42, account="m***@gmail.com"))
+
+    await on_start_webauth(
+        message,
+        IssueBotSignInLinkUseCase(store, config),
+        _Hub(),
+        user,
+        config=config,
+        describe_link=describe,
+    )  # type: ignore[arg-type]
+
+    assert message.sent[0]["text"] == f"ntf-cabinet-link.{key}"
+    confirm, decline = message.sent[0]["markup"].inline_keyboard[0]
+    assert confirm.callback_data == f"{TELEGRAM_LINK_CONFIRM_PREFIX}{start}"
+    assert decline.callback_data == f"{TELEGRAM_LINK_DECLINE_PREFIX}{start}"
+    assert len(confirm.callback_data.encode()) <= 64
+    # nothing is spent until the Telegram account answers
+    assert await store.peek(start) is not None
+
+
+class _Callback:
+    def __init__(self, data: str) -> None:
+        self.data = data
+        self.from_user = SimpleNamespace(id=9, full_name="Ann", username="ann", language_code="en")
+        self.message = _EditableMessage()
+        self.answered = False
+
+    async def answer(self) -> None:
+        self.answered = True
+
+
+class _EditableMessage:
+    def __init__(self) -> None:
+        self.edits: list[str] = []
+
+
+@pytest.mark.parametrize(
+    ("prefix", "key"),
+    [(TELEGRAM_LINK_CONFIRM_PREFIX, "confirmed"), (TELEGRAM_LINK_DECLINE_PREFIX, "declined")],
+)
+async def test_link_answer_records_and_strips_the_buttons(
+    redis: Redis, monkeypatch: Any, prefix: str, key: str
+) -> None:
+    store = DeeplinkStore(redis)
+    start = await store.create(InviteCodesDto(), link_user_id=42, confirm_in_bot=True)
+    callback = _Callback(f"{prefix}{start}")
+    edits: list[str] = []
+
+    async def _edit(self: Any, text: str, parse_mode: Optional[str] = None) -> None:
+        edits.append(text)
+
+    monkeypatch.setattr(handlers, "Message", _EditableMessage)
+    monkeypatch.setattr(_EditableMessage, "edit_text", _edit, raising=False)
+
+    await on_link_answer(callback, AnswerTelegramLinkUseCase(store), _Hub(), None)  # type: ignore[arg-type]
+
+    assert edits == [f"ntf-cabinet-link.{key}"]
+    assert callback.answered
+    answer = await store.peek_link_answer(start)
+    assert answer is not None and answer.link_user_id == 42
+    assert (answer.profile is not None) is (key == "confirmed")
+    if answer.profile is not None:
+        assert answer.profile.telegram_id == 9
+
+    # a second tap finds nothing to answer
+    again = _Callback(f"{prefix}{start}")
+    await on_link_answer(again, AnswerTelegramLinkUseCase(store), _Hub(), None)  # type: ignore[arg-type]
+    assert edits[-1] == "ntf-cabinet-link.expired"

@@ -8,6 +8,7 @@ from app.cli.legacy.report import MigrationReport
 from app.core.enums import Currency, PaymentGatewayType
 from app.modules.gateways import (
     GATEWAY_FIELD_CATALOG,
+    cabinet_allowed,
     default_telegram_enabled,
     is_gateway_configured,
 )
@@ -82,7 +83,7 @@ def transform_gateways(
                 "order_index": row["order_index"],
                 "is_active": is_active,
                 "telegram_enabled": default_telegram_enabled(gateway_type),
-                "cabinet_enabled": True,
+                "cabinet_enabled": cabinet_allowed(gateway_type),
                 "settings": json.dumps(values) if values else None,
             }
         )

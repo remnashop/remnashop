@@ -47,15 +47,19 @@ _QUOTE_EDGE_NEWLINE_RE: Final[re.Pattern[str]] = re.compile(
 )
 
 
-def plan_title(name: str, icon_id: Optional[str], fallback: Optional[str]) -> TrustedHtml:
-    """The plan's name behind its icon: the custom emoji, its glyph where it can't render."""
-    escaped = html.escape(name)
+def plan_icon(icon_id: Optional[str], fallback: Optional[str]) -> Optional[TrustedHtml]:
+    """The plan's icon: the custom emoji, its glyph where it can't render."""
     if icon_id:
         glyph = html.escape(fallback or "•")
-        return TrustedHtml(
-            f'<tg-emoji emoji-id="{html.escape(icon_id)}">{glyph}</tg-emoji> {escaped}'
-        )
-    return TrustedHtml(f"{html.escape(fallback)} {escaped}" if fallback else escaped)
+        return TrustedHtml(f'<tg-emoji emoji-id="{html.escape(icon_id)}">{glyph}</tg-emoji>')
+    return TrustedHtml(html.escape(fallback)) if fallback else None
+
+
+def plan_title(name: str, icon_id: Optional[str], fallback: Optional[str]) -> TrustedHtml:
+    """The plan's name behind its icon."""
+    escaped = html.escape(name)
+    icon = plan_icon(icon_id, fallback)
+    return TrustedHtml(f"{icon} {escaped}" if icon else escaped)
 
 
 def _prepare_value(value: Any) -> Any:

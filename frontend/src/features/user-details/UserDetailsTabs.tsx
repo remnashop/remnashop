@@ -2,6 +2,7 @@ import {
   AtSign,
   Ban,
   CalendarDays,
+  Clock,
   Gift,
   Hash,
   KeyRound,
@@ -66,6 +67,7 @@ export function ProfileTab({ user, onChanged }: { user: UserBase; onChanged?: (u
   const blocked = yesNo(user.is_blocked);
   const trialAvailable = user.is_trial_available ? t("users.details.trialYes") : t("users.details.trialNo");
   const createdAt = user.created_at ? formatDateTime(user.created_at, i18n.language) : undefined;
+  const lastSeen = user.last_seen_at ? formatDateTime(user.last_seen_at, i18n.language) : undefined;
   const language = languageName(user.language, i18n.language);
   const permissions = usePermissions();
   const canViewAdSource = permissions.includes("AD_LINKS_USER_ATTRIBUTION_VIEW");
@@ -136,6 +138,10 @@ export function ProfileTab({ user, onChanged }: { user: UserBase; onChanged?: (u
         </InfoRow>
         <InfoRow icon={CalendarDays} label={t("users.details.createdAt")} copyValue={createdAt} mono>
           {createdAt ?? none}
+        </InfoRow>
+        <InfoRow icon={Clock} label={t("users.details.lastSeen")} copyValue={lastSeen} mono>
+          {user.last_seen_channel && <Tag>{t(`users.lastSeenChannel.${user.last_seen_channel}`)}</Tag>}
+          {lastSeen ?? none}
         </InfoRow>
         {user.referral_code && (
           <InfoRow icon={Hash} label={t("users.details.referralCode")} copyValue={user.referral_code} mono>

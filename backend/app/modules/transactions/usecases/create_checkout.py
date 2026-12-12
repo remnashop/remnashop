@@ -43,6 +43,7 @@ from app.modules.subscriptions import (
     PurchaseSubscriptionDispatch,
     SubscriptionDto,
     SubscriptionRepository,
+    TrialCaptcha,
     get_owned_target,
 )
 from app.modules.transactions.checkout_pricing import CheckoutPricer, link_code_matches
@@ -104,8 +105,10 @@ class CreateCheckoutUseCase(UseCase[CreateCheckoutDto, CheckoutResultDto, UserDt
         legal_recorder: LegalAcceptanceRecorder,
         payment_texts: PaymentTexts,
         recurring_checkout: RecurringCheckout,
+        trial_captcha: TrialCaptcha,
     ) -> None:
         self._recurring_checkout = recurring_checkout
+        self._trial_captcha = trial_captcha
         self._pricer = pricer
         self._user_repository = user_repository
         self._gateway_repository = gateway_repository
@@ -122,6 +125,14 @@ class CreateCheckoutUseCase(UseCase[CreateCheckoutDto, CheckoutResultDto, UserDt
         self._event_publisher = event_publisher
         self._legal_recorder = legal_recorder
         self._payment_texts = payment_texts
+
+    async def _guard_trial_captcha(
+        self, user_id: int, plan: PlanDto, channel: PurchaseChannel, *, is_free: bool
+    ) -> None:
+        if plan.is_trial and is_free and channel is PurchaseChannel.BOT:
+            async with self._uow:
+                requirements = await self._settings_repository.get_bot_requirements()
+            await self._trial_captcha.ensure_passed(user_id, requirements)
 
     async def _return_url(self, data: CreateCheckoutDto, order_id: int) -> Optional[str]:
         if data.channel is PurchaseChannel.BOT:
@@ -173,6 +184,18 @@ class CreateCheckoutUseCase(UseCase[CreateCheckoutDto, CheckoutResultDto, UserDt
         if taken:
             raise ValidationError(
                 f"Trial is not available for user '{user_id}'", code=ErrorCode.TRIAL_NOT_AVAILABLE
+            )
+
+    async def _recheck_plan_discount(self, plan: PlanDto, quote: PriceQuote, user_id: int) -> None:
+        """Under the per-user lock: the quote counted uses before it, so a racing
+        checkout may have taken the last discounted purchase meanwhile."""
+        limit = plan.discount_purchase_limit
+        if quote.plan_discount_percent == 0 or limit is None:
+            return
+        if await self._pricer.plan_discount_uses(plan, user_id) >= limit:
+            raise ConflictError(
+                f"Plan '{plan.id}' discount limit reached for user '{user_id}'",
+                code=ErrorCode.PRICE_CHANGED,
             )
 
     async def _cancel_replaced(
@@ -231,6 +254,7 @@ class CreateCheckoutUseCase(UseCase[CreateCheckoutDto, CheckoutResultDto, UserDt
         terms = await self._order_terms(actor.id, plan, data, user, quote)
         quote = terms.quote
         is_free = quote.final_price == 0
+        await self._guard_trial_captcha(actor.id, plan, data.channel, is_free=is_free)
 
         async with self._uow:
             # rechecked under the per-user lock, counting orders not yet
@@ -248,6 +272,7 @@ class CreateCheckoutUseCase(UseCase[CreateCheckoutDto, CheckoutResultDto, UserDt
                 raise NotFoundError(
                     f"Plan '{data.plan_id}' not found", code=ErrorCode.PLAN_NOT_FOUND
                 )
+            await self._recheck_plan_discount(plan, quote, actor.id)
             if plan.is_trial:
                 await self._reserve_trial(actor.id, is_free=is_free)
             if data.purchase_type is PurchaseType.NEW:
@@ -366,6 +391,7 @@ class CreateCheckoutUseCase(UseCase[CreateCheckoutDto, CheckoutResultDto, UserDt
             method_markup_percent=await self._pricer.method_markup(
                 data.gateway_type, data.payment_method
             ),
+            gateway_min_amount=await self._pricer.gateway_min_amount(data.gateway_type, currency),
         )
 
     async def _order_terms(
@@ -503,6 +529,7 @@ class CreateCheckoutUseCase(UseCase[CreateCheckoutDto, CheckoutResultDto, UserDt
                 plan_discount_percent=quote.plan_discount_percent,
                 markup_percent=quote.markup_percent,
                 method_markup_percent=quote.method_markup_percent,
+                min_amount_raise=quote.min_amount_raise,
                 final_price=quote.final_price,
                 change_credit=quote.change_credit,
                 anchor_base_price=quote.anchor_base_price,

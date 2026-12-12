@@ -75,7 +75,7 @@ export const router = createBrowserRouter([
         children: [
           {
             errorElement: (
-              <div data-fills-main data-under-header className="md:pt-5">
+              <div data-fills-main data-under-header className="flex flex-1 flex-col md:pt-5">
                 <PageRouteError />
               </div>
             ),

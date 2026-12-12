@@ -73,6 +73,7 @@ async def test_create_payment_sends_service_callback_and_fail_urls(
     assert body["callbackUrl"] == WEBHOOK_URL
     assert body["failUrl"] == RETURN_URL
     assert body["externalId"] == ORDER_REF
+    assert body["externalUserId"] == "7"
     assert body["amount"] == "500.00"
     assert intent.provider_payment_id == "o-1"
 

@@ -31,3 +31,7 @@ class PanelSyncDispatch(Protocol):
 
 class ProcessRemnawaveWebhookDispatch(Protocol):
     async def kiq(self, *, body: str) -> object: ...
+
+
+class ApplyBlacklistSubscriptionActionDispatch(Protocol):
+    async def kiq(self, *, user_ids: list[int]) -> object: ...

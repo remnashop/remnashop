@@ -185,8 +185,11 @@ msg-subscriptions-connect =
     </blockquote>
 msg-subscription-card =
     { $is_trial ->
-        [1] <b>🎁 Trial subscription · { $plan_name }</b>
-       *[0] <b>💳 Subscription · { $plan_name }</b>
+        [1] <b>🎁 Trial subscription</b>
+       *[0] <b>{ $has_plan_icon ->
+            [1] { $plan_icon }
+           *[0] 💳
+        } Subscription: { $plan_label }</b>
     }
     <blockquote>
     • <b>Status</b>: { $status ->
@@ -504,6 +507,7 @@ ntf-recurring =
 msg-purchase-pay = Your order is ready. Tap the button below to pay.
 msg-purchase-link-choice = You already have a { $plan_name } subscription. Renew it or buy another one?
 msg-purchase-new-choice = You already have a paid subscription. Are you sure you want to buy another one instead of renewing it?
+msg-purchase-renew-choice = You already have a paid subscription { $plan_name }. Renew it or buy another one?
 
 btn-purchase =
     .duration = { $period } — { $is_free ->
@@ -516,7 +520,13 @@ btn-purchase =
     .back-duration-icon = ⬅️
     .back-method = Change payment method
     .back-method-icon = ⬅️
-    .method = { $gateway } — { $price } { $currency_symbol }
+    .method = { $gateway } — { $price } { $currency_symbol }{ $min_amount ->
+        [1] {" "}(minimum payment)
+       *[other] { $markup ->
+            [0] {""}
+           *[other] {" "}(+{ $markup }%)
+        }
+    }
     .pay = Pay
     .pay-icon = 💳
     .go-to-payment = Go to payment
@@ -531,6 +541,10 @@ btn-purchase =
     .confirm-new-icon = ✅
     .cancel-new = Cancel
     .cancel-new-icon = ❌
+    .renew-instead = Renew
+    .renew-instead-icon = 🔄
+    .buy-another = Buy another one
+    .buy-another-icon = 💸
 
 msg-payment-result-success =
     <b>✅ Payment successful!</b>
@@ -684,6 +698,7 @@ ntf-requirements =
     .channel-not-found = ⚠️ We can't see your subscription yet. Subscribe and try again.
     .trial-paused = You left our channel, so your trial is paused. Subscribe again to continue.
     .trial-resumed = You're back in our channel, so your trial is running again.
+    .trial-revoked = You left our channel, so your trial was revoked. Rejoining the channel will not restore it.
 
 btn-requirements =
     .subscribe = Subscribe
@@ -702,11 +717,19 @@ btn-cabinet-login =
 
 ntf-cabinet-link =
     .link = Tap the button to link this Telegram to your web cabinet account. The link is single-use and valid for 5 minutes.
+    .confirm = Tap the button to link this Telegram to the web cabinet account { $account }. If you didn't ask for this, tap “Cancel”. The request is valid for 5 minutes.
+    .confirm-merge = Tap the button to link this Telegram to the web cabinet account { $account } — your bot profile will be merged into it. If you didn't ask for this, tap “Cancel”. The request is valid for 5 minutes.
+    .confirmed = ✅ Done. Go back to the web cabinet — the link finishes there.
+    .declined = Linking canceled.
     .expired = The linking link has expired. Request a new one in the cabinet.
 
 btn-cabinet-link =
     .open = Link to cabinet
     .open-icon = 🔗
+    .confirm = Link
+    .confirm-icon = 🔗
+    .decline = Cancel
+    .decline-icon = ❌
 
 time-unit =
     .day = { $value ->
@@ -757,3 +780,15 @@ frg-subscription-recurring-next-check = Next payment check: { $when }.
 frg-purchase-recurring-preserved = A one-time payment does not cancel auto-renewal you turned on earlier. You can turn it off on the subscription card.
 
 frg-purchase-recurring-plan-change = Changing the plan turns off auto-renewal of the previous subscription. The new plan needs separate consent.
+
+msg-trial-captcha =
+    Confirm you are not a robot. Tap the emoji from the picture — it is the largest one.
+    Attempts left: { $attempts }.
+msg-trial-captcha-cooldown = Too many wrong answers. Try to get the trial again in an hour.
+msg-trial-captcha-unavailable = The check is temporarily unavailable. Try again later.
+ntf-trial-captcha =
+    .wrong = Wrong. Here is a new picture.
+    .stale = This picture has expired. Choose from the new one.
+    .cooldown = Wrong. Try again in an hour.
+    .passed = Check passed. Confirm the order again.
+    .unavailable = The check is temporarily unavailable. Try again later.

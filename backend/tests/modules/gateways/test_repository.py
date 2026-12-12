@@ -125,7 +125,9 @@ async def test_only_stars_is_offered_in_telegram_by_default(
     assert [t for t, g in gateways.items() if g.telegram_enabled] == [
         PaymentGatewayType.TELEGRAM_STARS
     ]
-    assert all(g.cabinet_enabled for g in gateways.values())
+    assert [t for t, g in gateways.items() if not g.cabinet_enabled] == [
+        PaymentGatewayType.TELEGRAM_STARS
+    ]
     assert not gateways[PaymentGatewayType.YOOKASSA].telegram_enabled
 
 

@@ -15,9 +15,11 @@ from sqlalchemy import (
     select,
     update,
 )
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.constants import DEFAULT_PAGE_SIZE, GRACE_ENTRY_WINDOW, INT32_MAX
+from app.core.db.errors import constraint_name
 from app.core.db.filters import in_ids, visible_rows
 from app.core.db.models.addon_entitlement import AddOnEntitlement
 from app.core.db.models.addon_grant_idempotency import AddOnGrantIdempotency
@@ -27,10 +29,11 @@ from app.core.db.models.subscription import Subscription
 from app.core.db.partial_update import apply_partial_update
 from app.core.enums import AddOnType, SubscriptionStatus
 from app.core.error_codes import ErrorCode
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import ConflictError, NotFoundError
 from app.core.utils.time import datetime_now
 from app.modules.subscriptions.domain import OWNED_STATUSES, SubscriptionState
 from app.modules.subscriptions.dto import (
+    LIVE_STATUSES,
     AddOnEntitlementDto,
     CreateSubscriptionDto,
     PlanSnapshot,
@@ -40,7 +43,6 @@ from app.modules.subscriptions.dto import (
     UpdateSubscriptionDto,
     UpdateSubscriptionSquadsDto,
 )
-from app.modules.subscriptions.grace import LIVE_STATUSES
 from app.modules.subscriptions.paid import is_paid_subscription
 
 # pg_advisory_xact_lock namespace key, paired with a user_id (keys in
@@ -432,7 +434,15 @@ class SubscriptionRepository:
             link_reset_at=None,
         )
         self.session.add(row)
-        await self.session.flush()
+        try:
+            await self.session.flush()
+        except IntegrityError as error:
+            if constraint_name(error) != "ux_subscriptions_remnawave_user_id_live":
+                raise
+            raise ConflictError(
+                f"Panel user '{data.remnawave_user_id}' already has a subscription",
+                code=ErrorCode.PANEL_USER_ALREADY_LINKED,
+            ) from error
         await self.session.refresh(row)
         return self._to_dto(row, [])
 

@@ -46,6 +46,15 @@ class StartTicketDto:
     link_user_id: Optional[int] = None
     # hash of the cookie given to the browser that asked for a sign-in link
     binding_hash: Optional[str] = None
+    # the bot asks to confirm the link and the cabinet tab that asked finishes it
+    confirm_in_bot: bool = False
+
+
+@dataclass(frozen=True, kw_only=True)
+class BotLinkAnswerDto:
+    link_user_id: int
+    # None: the Telegram account declined the link
+    profile: Optional[TelegramProfileDto]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -80,6 +89,7 @@ class EmailCodeGrantDto:
 @dataclass(frozen=True, kw_only=True)
 class DeeplinkTicketDto:
     bot_url: str
+    token: str
     expires_in: int
     # the browser's half of a sign-in link; a link to an account needs none
     binding: Optional[str] = None

@@ -36,9 +36,9 @@ function NodeRows({ nodes }: { nodes: NodeCard[] }) {
       <span className="flex min-w-0 items-center gap-2 text-sm font-medium text-foreground">
         <span className={`size-2 shrink-0 rounded-full ${statusDot(node)}`} />
         <span className="truncate">{node.name}</span>
-        {!node.is_disabled && !node.is_connected && node.last_status_change && (
+        {!node.is_disabled && !node.is_connected && node.offline_since && (
           <span className="shrink-0 text-xs font-normal text-error">
-            {t("dashboard.nodes.offlineSince", { time: formatRelative(node.last_status_change, i18n.language) })}
+            {t("dashboard.nodes.offlineSince", { time: formatRelative(node.offline_since, i18n.language) })}
           </span>
         )}
       </span>
@@ -87,6 +87,7 @@ export function NodesCard({ state }: { state: AsyncState<NodesOverview | null> }
       description={t("dashboard.nodes.description")}
       aside={
         <SegmentedPills
+          compact
           value={view}
           onChange={setView}
           options={[

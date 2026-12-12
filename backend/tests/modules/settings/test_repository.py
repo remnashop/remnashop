@@ -314,6 +314,8 @@ async def test_get_appearance_settings_returns_defaults_when_missing(
     assert settings.shader_base is None
     assert settings.shader_tones is None
     assert settings.shader_enabled is True
+    assert settings.snow_enabled is False
+    assert settings.snow_drifts_enabled is False
     assert settings.has_logo is False
     assert settings.has_favicon is False
 
@@ -331,6 +333,8 @@ async def test_update_appearance_settings_persists_partial_updates(
             shader_base="#111111",
             shader_tones=["#222222", None, "#444444"],
             shader_enabled=False,
+            snow_enabled=True,
+            snow_drifts_enabled=True,
         )
     )
 
@@ -339,6 +343,24 @@ async def test_update_appearance_settings_persists_partial_updates(
     assert settings.shader_base == "#111111"
     assert settings.shader_tones == ["#222222", None, "#444444"]
     assert settings.shader_enabled is False
+    assert settings.snow_enabled is True
+    assert settings.snow_drifts_enabled is True
+
+
+async def test_update_appearance_settings_keeps_snow_when_omitted(
+    settings_repository: SettingsRepository,
+) -> None:
+    await settings_repository.update_appearance_settings(
+        UpdateAppearanceSettingsDto(
+            target=AppearanceTarget.DASHBOARD, snow_enabled=True, snow_drifts_enabled=True
+        )
+    )
+    settings = await settings_repository.update_appearance_settings(
+        UpdateAppearanceSettingsDto(target=AppearanceTarget.DASHBOARD, brand_name="Acme VPN")
+    )
+
+    assert settings.snow_enabled is True
+    assert settings.snow_drifts_enabled is True
 
 
 async def test_update_appearance_settings_clears_shader_base_and_unpinned_tones(
@@ -372,6 +394,8 @@ async def test_reset_appearance_settings_clears_all_fields(
             shader_base="#111111",
             shader_tones=["#222222", None, "#444444"],
             shader_enabled=False,
+            snow_enabled=True,
+            snow_drifts_enabled=True,
         )
     )
     settings = await settings_repository.reset_appearance_settings(AppearanceTarget.DASHBOARD)
@@ -381,6 +405,8 @@ async def test_reset_appearance_settings_clears_all_fields(
     assert settings.shader_base is None
     assert settings.shader_tones is None
     assert settings.shader_enabled is True
+    assert settings.snow_enabled is False
+    assert settings.snow_drifts_enabled is False
 
 
 async def test_set_appearance_image_marks_has_logo(

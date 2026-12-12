@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db.models.event_outbox import EventOutboxEntry
 from app.core.db.models.user import User
 from app.core.db.uow import UnitOfWork
-from app.core.enums import Locale, Role
+from app.core.enums import CaptchaMode, Locale, Role
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import ValidationError
 from app.core.ports import EventPublisher
@@ -156,3 +156,36 @@ async def test_is_bot_channel_admin(
     assert await telegram_status.is_bot_channel_admin("123:abc", None, -100) is expected
     [call] = session.called("getChatMember")
     assert (call["chat_id"], call["user_id"]) == (-100, 123)
+
+
+async def test_trial_captcha_setting_independent_and_preserved(
+    use_case: UpdateBotRequirementsUseCase,
+) -> None:
+    enabled = await use_case(_OWNER, _requirements(trial_captcha_enabled=True))
+    assert enabled.trial_captcha_enabled is True
+    assert enabled.channel_required is False
+    unchanged = await use_case(_OWNER, _requirements())
+    assert unchanged.trial_captcha_enabled is True
+    assert unchanged.trial_captcha_mode == CaptchaMode.SURGE
+    always = await use_case(_OWNER, _requirements(trial_captcha_mode=CaptchaMode.ALWAYS))
+    assert always.trial_captcha_mode == CaptchaMode.ALWAYS
+    assert always.trial_captcha_enabled is True
+    disabled = await use_case(_OWNER, _requirements(trial_captcha_enabled=False))
+    assert disabled.trial_captcha_enabled is False
+    assert disabled.trial_captcha_mode == CaptchaMode.ALWAYS
+
+
+async def test_trial_revocation_settings_are_opt_in_and_replaced_on_save(
+    use_case: UpdateBotRequirementsUseCase,
+    settings_repository: SettingsRepository,
+    uow: UnitOfWork,
+) -> None:
+    async with uow:
+        defaults = await settings_repository.get_bot_requirements()
+    assert not defaults.revoke_trial_on_channel_leave and not defaults.revoke_trial_on_bot_block
+    enabled = await use_case(
+        _OWNER, _requirements(revoke_trial_on_channel_leave=True, revoke_trial_on_bot_block=True)
+    )
+    assert enabled.revoke_trial_on_channel_leave and enabled.revoke_trial_on_bot_block
+    replaced = await use_case(_OWNER, _requirements())
+    assert not replaced.revoke_trial_on_channel_leave and not replaced.revoke_trial_on_bot_block

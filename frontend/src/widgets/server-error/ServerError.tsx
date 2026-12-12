@@ -1,44 +1,54 @@
 import type { ParseKeys } from "i18next";
-import { ServerCrash, Unplug, type LucideIcon } from "lucide-react";
+import { RefreshCw, ServerCrash, Unplug, type LucideIcon } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
-import { FULL_SCREEN_ACTION_CLASS, FullScreenMessage } from "@widgets/full-screen-message/FullScreenMessage";
-import { Pressable } from "@shared/ui/Pressable";
+import { Button } from "@shared/ui/Button";
+import { FullScreenMessage } from "@widgets/full-screen-message/FullScreenMessage";
 
 interface FullScreenErrorProps {
   icon: LucideIcon;
+  eyebrowKey: ParseKeys;
   titleKey: ParseKeys;
   descriptionKey: ParseKeys;
 }
 
-function FullScreenError({ icon, titleKey, descriptionKey }: FullScreenErrorProps) {
+function FullScreenError({ icon, eyebrowKey, titleKey, descriptionKey }: FullScreenErrorProps) {
   const { t } = useTranslation();
 
   return (
     <FullScreenMessage
       icon={icon}
       tone="error"
+      eyebrow={t(eyebrowKey)}
       title={t(titleKey)}
       description={t(descriptionKey)}
-      action={
-        <Pressable
-          type="button"
-          onClick={() => window.location.reload()}
-          className={FULL_SCREEN_ACTION_CLASS}
-        >
+      actions={
+        <Button variant="glassSolid" icon={RefreshCw} onClick={() => window.location.reload()}>
           {t("errors.retry")}
-        </Pressable>
+        </Button>
       }
     />
   );
 }
 
 export function ServerError() {
-  return <FullScreenError icon={ServerCrash} titleKey="errors.serverErrorTitle" descriptionKey="errors.serverErrorDescription" />;
+  return (
+    <FullScreenError
+      icon={ServerCrash}
+      eyebrowKey="errors.serverErrorEyebrow"
+      titleKey="errors.serverErrorTitle"
+      descriptionKey="errors.serverErrorDescription"
+    />
+  );
 }
 
 export function ServerUnreachable() {
   return (
-    <FullScreenError icon={Unplug} titleKey="errors.serverUnreachableTitle" descriptionKey="errors.serverUnreachableDescription" />
+    <FullScreenError
+      icon={Unplug}
+      eyebrowKey="errors.serverUnreachableEyebrow"
+      titleKey="errors.serverUnreachableTitle"
+      descriptionKey="errors.serverUnreachableDescription"
+    />
   );
 }

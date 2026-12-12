@@ -8,6 +8,7 @@ from sqlalchemy import (
     DateTime,
     Numeric,
     and_,
+    case,
     exists,
     false,
     func,
@@ -149,6 +150,7 @@ class TransactionRepository:
             plan_discount_percent=row.plan_discount_percent,
             markup_percent=row.markup_percent,
             method_markup_percent=row.method_markup_percent,
+            min_amount_raise=row.min_amount_raise,
             change_credit=row.change_credit,
             discount_source=row.discount_source,
             final_price=row.final_price,
@@ -199,6 +201,7 @@ class TransactionRepository:
             plan_discount_percent=data.plan_discount_percent,
             markup_percent=data.markup_percent,
             method_markup_percent=data.method_markup_percent,
+            min_amount_raise=data.min_amount_raise,
             change_credit=data.change_credit,
             discount_source=data.discount_source,
             final_price=data.final_price,
@@ -267,6 +270,20 @@ class TransactionRepository:
             )
         )
         return bool(await self.session.scalar(stmt))
+
+    async def count_paid_orders(self, user_id: int) -> int:
+        # money actually taken: refunded, free and test orders are no purchase
+        stmt = (
+            select(func.count())
+            .select_from(Transaction)
+            .where(
+                Transaction.user_id == user_id,
+                Transaction.status == TransactionStatus.PAID,
+                Transaction.final_price > 0,
+                _NOT_TEST,
+            )
+        )
+        return int(await self.session.scalar(stmt))
 
     async def has_newer_order(
         self, user_id: int, channel: PurchaseChannel, after_order_id: int
@@ -728,12 +745,23 @@ class TransactionRepository:
 
     async def sum_paid_promocode_discounts(self) -> tuple[int, Decimal]:
         # (paid orders, discount amount in the anchor currency)
+        # the method markup and the gateway-minimum raise sit in final_price, not in the plan's
+        price_paid = func.coalesce(
+            Transaction.plan_snapshot["price_paid"].astext.cast(Numeric),
+            Transaction.final_price,
+        )
+        plan_share = case(
+            (Transaction.final_price == 0, 0),
+            else_=Transaction.anchor_final_price
+            * price_paid
+            / func.nullif(Transaction.final_price, 0),
+        )
         stmt = select(
             func.count(),
             # the plan's discount isn't the promocode's
             func.sum(
                 Transaction.anchor_base_price * (100 - Transaction.plan_discount_percent) / 100
-                - Transaction.anchor_final_price
+                - plan_share
             ),
         ).where(
             Transaction.status == TransactionStatus.PAID,
@@ -819,6 +847,39 @@ class TransactionRepository:
             )
             or 0
         )
+
+    async def count_plan_discount_uses(
+        self, user_id: int, since_by_plan: dict[int, Optional[datetime]], now: datetime
+    ) -> dict[int, int]:
+        if not since_by_plan:
+            return {}
+        per_plan = [
+            Transaction.plan_id == plan_id
+            if since is None
+            else and_(Transaction.plan_id == plan_id, Transaction.created_at >= since)
+            for plan_id, since in since_by_plan.items()
+        ]
+        stmt = (
+            select(Transaction.plan_id, func.count())
+            .where(
+                Transaction.user_id == user_id,
+                # an unpaid order holds its use until it expires, so a second one
+                # opened meanwhile can't take the sale price too
+                or_(
+                    Transaction.status == TransactionStatus.PAID,
+                    and_(
+                        Transaction.status == TransactionStatus.PENDING,
+                        Transaction.expires_at > now,
+                    ),
+                ),
+                Transaction.plan_discount_percent > 0,
+                _NOT_TEST,
+                or_(*per_plan),
+            )
+            .group_by(Transaction.plan_id)
+        )
+        rows = (await self.session.execute(stmt)).tuples().all()
+        return {plan_id: count for plan_id, count in rows if plan_id is not None}
 
     async def list_paid_periods(self, user_ids: list[int]) -> list[tuple[int, datetime, int]]:
         periods: list[tuple[int, datetime, int]] = []

@@ -237,11 +237,13 @@ class BackupRepository:
         row = await self.session.scalar(stmt)
         return self._to_run_dto(row) if row is not None else None
 
-    async def count_by_status(self) -> tuple[int, int, int]:
+    async def count_by_status(self, *, failed_since: datetime) -> tuple[int, int, int]:
         completed = BackupRun.status == BackupRunStatus.COMPLETED
         stmt = select(
             func.count().filter(completed),
-            func.count().filter(BackupRun.status == BackupRunStatus.FAILED),
+            func.count().filter(
+                BackupRun.status == BackupRunStatus.FAILED, BackupRun.finished_at >= failed_since
+            ),
             func.coalesce(func.sum(BackupRun.size_bytes).filter(completed), 0),
         )
         completed_count, failed_count, total_size = (await self.session.execute(stmt)).one()

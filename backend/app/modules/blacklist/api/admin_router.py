@@ -8,25 +8,30 @@ from app.core.actor import Actor
 from app.modules.blacklist.api.schemas import (
     AddSourceRequest,
     BlacklistResponse,
+    BlacklistSettingsResponse,
     BlacklistSourceListResponse,
     BlacklistSourceResponse,
+    UpdateBlacklistSettingsRequest,
     UpdateSourceRequest,
 )
 from app.modules.blacklist.dto import (
     AddBlacklistSourceDto,
     BlacklistEntryInputDto,
     BlacklistKind,
+    UpdateBlacklistSettingsDto,
     UpdateBlacklistSourceDto,
 )
 from app.modules.blacklist.usecases import (
     AddBlacklistEntryUseCase,
     AddBlacklistSourceUseCase,
+    GetBlacklistSettingsUseCase,
     GetBlacklistSourceUseCase,
     ListBlacklistSourcesUseCase,
     ListBlacklistUseCase,
     RemoveBlacklistEntryUseCase,
     RemoveBlacklistSourceUseCase,
     SyncBlacklistSourcesUseCase,
+    UpdateBlacklistSettingsUseCase,
     UpdateBlacklistSourceUseCase,
 )
 
@@ -67,6 +72,29 @@ async def remove_blacklist_entry(
 ) -> BlacklistResponse:
     blacklist = await use_case(actor, BlacklistEntryInputDto(kind=kind, value=value))
     return BlacklistResponse.model_validate(blacklist, from_attributes=True)
+
+
+@router.get("/settings", response_model=BlacklistSettingsResponse)
+@inject
+async def get_blacklist_settings(
+    use_case: FromDishka[GetBlacklistSettingsUseCase],
+    actor: Actor = Depends(require_admin),
+) -> BlacklistSettingsResponse:
+    settings = await use_case(actor)
+    return BlacklistSettingsResponse.model_validate(settings, from_attributes=True)
+
+
+@router.patch("/settings", response_model=BlacklistSettingsResponse)
+@inject
+async def update_blacklist_settings(
+    payload: UpdateBlacklistSettingsRequest,
+    use_case: FromDishka[UpdateBlacklistSettingsUseCase],
+    actor: Actor = Depends(require_admin),
+) -> BlacklistSettingsResponse:
+    settings = await use_case(
+        actor, UpdateBlacklistSettingsDto(subscription_action=payload.subscription_action)
+    )
+    return BlacklistSettingsResponse.model_validate(settings, from_attributes=True)
 
 
 @router.get("/sources", response_model=BlacklistSourceListResponse)

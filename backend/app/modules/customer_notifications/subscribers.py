@@ -219,8 +219,8 @@ async def _on_torrent(event: TorrentBlockerReportEvent, entry: StoredEvent) -> N
         event.user.id,
         _block_span(event.blocked_until, entry.occurred_at),
         subscription_id=event.subscription_id,
-        # quiet until the first report's block ends; a torrent left running is reminded once
-        # per block duration, since the node extends the block on every report
+        # quiet until the first report's block ends; the publisher already drops repeats
+        # for at least an hour, so a torrent left running is reminded once per episode
         cooldown_until=_torrent_cooldown_until(event, entry.occurred_at),
     )
 

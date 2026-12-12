@@ -124,7 +124,7 @@ async def test_shop_payment_email_means_no_email_is_asked(
 async def test_stars_hidden_until_a_paid_purchase(
     use_case: ListPaymentMethodsUseCase, actor: UserDto, active_stars_paid_only: None
 ) -> None:
-    assert await use_case(actor, _IN_CABINET) == []
+    assert await use_case(actor, _IN_TELEGRAM) == []
 
 
 async def test_stars_shown_after_a_paid_purchase(
@@ -133,7 +133,7 @@ async def test_stars_shown_after_a_paid_purchase(
     active_stars_paid_only: None,
     paid_yookassa_order: None,
 ) -> None:
-    assert [m.gateway_type for m in await use_case(actor, _IN_CABINET)] == [
+    assert [m.gateway_type for m in await use_case(actor, _IN_TELEGRAM)] == [
         PaymentGatewayType.TELEGRAM_STARS
     ]
 
@@ -144,16 +144,15 @@ async def active_stars(gateway_repository: GatewayRepository, uow: UnitOfWork) -
         await gateway_repository.set_active(PaymentGatewayType.TELEGRAM_STARS, True)
 
 
-async def test_telegram_offers_only_stars_by_default(
+async def test_telegram_offers_only_stars_and_the_cabinet_never_does(
     use_case: ListPaymentMethodsUseCase, actor: UserDto, active_yookassa: None, active_stars: None
 ) -> None:
     assert [m.gateway_type for m in await use_case(actor, _IN_TELEGRAM)] == [
         PaymentGatewayType.TELEGRAM_STARS
     ]
-    assert {m.gateway_type for m in await use_case(actor, _IN_CABINET)} == {
-        PaymentGatewayType.TELEGRAM_STARS,
-        PaymentGatewayType.YOOKASSA,
-    }
+    assert [m.gateway_type for m in await use_case(actor, _IN_CABINET)] == [
+        PaymentGatewayType.YOOKASSA
+    ]
 
 
 async def test_channel_flags_decide_where_a_gateway_is_offered(
@@ -197,14 +196,11 @@ async def test_name_comes_from_the_customers_language_then_the_default(
     def names(methods: list[PaymentMethodDto]) -> dict[PaymentGatewayType, str]:
         return {m.gateway_type: m.name for m in methods}
 
-    assert names(await use_case(russian, _IN_CABINET)) == {
-        PaymentGatewayType.YOOKASSA: "Карта",
-        PaymentGatewayType.TELEGRAM_STARS: "Stars",
+    assert names(await use_case(russian, _IN_CABINET)) == {PaymentGatewayType.YOOKASSA: "Карта"}
+    assert names(await use_case(russian, _IN_TELEGRAM)) == {
+        PaymentGatewayType.TELEGRAM_STARS: "Stars"
     }
-    assert names(await use_case(actor, _IN_CABINET)) == {
-        PaymentGatewayType.YOOKASSA: "Card",
-        PaymentGatewayType.TELEGRAM_STARS: "Stars",
-    }
+    assert names(await use_case(actor, _IN_CABINET)) == {PaymentGatewayType.YOOKASSA: "Card"}
 
 
 async def test_name_falls_back_to_the_gateway_type(

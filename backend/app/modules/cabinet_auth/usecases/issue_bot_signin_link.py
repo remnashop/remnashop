@@ -23,7 +23,8 @@ class IssueBotSignInLinkUseCase:
         if not cabinet_url:
             return None
         ticket = await self._store.take_start(start_token)
-        if ticket is None:
+        # a link confirmed in the bot never turns into a URL
+        if ticket is None or ticket.confirm_in_bot:
             return None
         token = await self._store.issue_signin(
             BotSignInGrantDto(

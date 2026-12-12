@@ -25,13 +25,20 @@ from app.modules.subscriptions.dto import (
     PlanCatalogDto,
 )
 from app.modules.subscriptions.eligibility import PurchaseEligibility
+from app.modules.subscriptions.ports import PlanDiscountUsage
 from app.modules.users import UserDto
 
 
 def _to_catalog_plan(
-    plan: PlanDto, rates: CurrencyRateTable, now: datetime, user: UserDto, *, renewal: bool
+    plan: PlanDto,
+    rates: CurrencyRateTable,
+    now: datetime,
+    user: UserDto,
+    *,
+    renewal: bool,
+    discount_uses: int,
 ) -> CatalogPlanDto:
-    discount = plan.active_discount(now)
+    discount = plan.active_discount(now, discount_uses)
     return CatalogPlanDto(
         id=plan.id,
         name=plan.display_name(user.language),
@@ -93,11 +100,13 @@ class ListActivePlansUseCase(UseCase[ListActivePlansDto, PlanCatalogDto, UserDto
         pricing_repository: PricingRepository,
         eligibility: PurchaseEligibility,
         uow: UnitOfWork,
+        plan_discount_usage: PlanDiscountUsage,
     ) -> None:
         self._plan_repository = plan_repository
         self._pricing_repository = pricing_repository
         self._eligibility = eligibility
         self._uow = uow
+        self._plan_discount_usage = plan_discount_usage
 
     async def _execute(self, actor: UserDto, data: Optional[ListActivePlansDto]) -> PlanCatalogDto:
         code = data.plan_code if data is not None else None
@@ -136,11 +145,24 @@ class ListActivePlansUseCase(UseCase[ListActivePlansDto, PlanCatalogDto, UserDto
                     actor,
                 )
             rates = await self._pricing_repository.get_rate_table()
-        now = datetime_now()
+            now = datetime_now()
+            limited = {
+                plan.id: plan.discount_starts_at
+                for plan in purchasable
+                if plan.discount_purchase_limit is not None and plan.active_discount(now)
+            }
+            uses = await self._plan_discount_usage.count_plan_discount_uses(actor.id, limited, now)
         renewal = renew_id is not None
         return PlanCatalogDto(
             plans=[
-                _to_catalog_plan(plan, rates, now, actor, renewal=renewal)
+                _to_catalog_plan(
+                    plan,
+                    rates,
+                    now,
+                    actor,
+                    renewal=renewal,
+                    discount_uses=uses.get(plan.id, 0),
+                )
                 for plan in purchasable
                 if (plan.renewable_durations() if renewal else plan.sellable_durations())
             ],

@@ -270,6 +270,30 @@ def test_a_tag_matched_import_with_an_end_date_shows_no_term() -> None:
     assert not renderer.missing
 
 
+def test_a_renewal_shows_the_paid_term_not_the_first_purchase() -> None:
+    # the subscription's snapshot keeps the 30 days it was sold with
+    renderer = _renderer(Locale.RU)
+    payload = {**_PAYLOAD, "duration_days": 90, "added_days": 90}
+    args = notification_args(payload, None, Locale.EN)
+    title, body = renderer.render(Locale.RU, "SubscriptionRenewedEvent", args)
+
+    card = build_telegram_card(
+        renderer,
+        Locale.RU,
+        event_type="SubscriptionRenewedEvent",
+        payload=payload,
+        args=args,
+        data=_data(),
+        build=_BUILD,
+        title=title,
+        body=body,
+        notes="",
+    )
+
+    assert "• <b>Длительность</b>: 90 дней</blockquote>" in card
+    assert not renderer.missing
+
+
 def test_a_plan_change_shows_old_and_new_plan_side_by_side() -> None:
     renderer = _renderer(Locale.RU)
     previous = {"name": "Базовый", "traffic_limit": 0, "device_limit": 3, "duration_days": 30}

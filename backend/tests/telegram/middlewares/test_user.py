@@ -1,14 +1,14 @@
 from typing import Any, ClassVar, Optional
 
 from aiogram.enums import ChatType
-from aiogram.types import Chat, Message
+from aiogram.types import CallbackQuery, Chat, Message
 from aiogram.types import User as AiogramUser
 from fluentogram import TranslatorHub
 from redis.asyncio import Redis
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.constants import CONTAINER_KEY, USER_KEY
+from app.core.constants import CONTAINER_KEY, TELEGRAM_LINK_CONFIRM_PREFIX, USER_KEY
 from app.core.db.models.event_outbox import EventOutboxEntry
 from app.core.db.models.user_registration import UserRegistration
 from app.core.db.uow import UnitOfWork
@@ -449,3 +449,43 @@ async def test_link_start_existing_user_loaded(
 
     assert seen[USER_KEY].id == existing.id
     assert len((await session.scalars(select(EventOutboxEntry))).all()) == before
+
+
+async def test_link_answer_skips_registration(
+    user_repository: UserRepository,
+    blacklist_repository: BlacklistRepository,
+    settings_repository: SettingsRepository,
+    ad_link_repository: AdLinkRepository,
+    uow: UnitOfWork,
+    event_publisher: EventPublisher,
+    redis: Redis,
+) -> None:
+    container = _FakeContainer(
+        user_repository,
+        blacklist_repository,
+        settings_repository,
+        ad_link_repository,
+        uow,
+        event_publisher,
+        DeeplinkStore(redis),
+    )
+    callback = CallbackQuery.model_construct(
+        id="1",
+        from_user=_sender(6767),
+        chat_instance="1",
+        data=f"{TELEGRAM_LINK_CONFIRM_PREFIX}{'x' * 43}",
+    )
+    data: dict[str, Any] = {
+        "event_chat": Chat(id=6767, type=ChatType.PRIVATE),
+        "event_from_user": callback.from_user,
+        CONTAINER_KEY: container,
+    }
+    seen: dict[str, Any] = {}
+
+    async def handler(event: Any, handler_data: dict[str, Any]) -> None:
+        seen.update(handler_data)
+
+    await UserMiddleware().middleware_logic(handler, callback, data)
+
+    assert seen and seen.get(USER_KEY) is None
+    assert await user_repository.find_by_telegram_id(6767) is None

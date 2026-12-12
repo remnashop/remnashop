@@ -123,7 +123,7 @@ export function OnlineCard({
       icon={Wifi}
       title={t("dashboard.online.title")}
       description={t("dashboard.online.description")}
-      aside={<SegmentedPills value={view} onChange={setView} options={options} />}
+      aside={<SegmentedPills compact value={view} onChange={setView} options={options} />}
     >
       {view === "hours" ? <HourlyBody state={hourlyState} /> : <DailyBody days={view} refreshKey={refreshKey} />}
     </Section>

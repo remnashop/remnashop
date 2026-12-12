@@ -40,6 +40,7 @@ import { formatDateTime } from "@shared/lib/relative-time";
 
 import { BlacklistCard } from "./BlacklistCard";
 import { BlacklistMatchesCard } from "./BlacklistMatchesCard";
+import { BlacklistSubscriptionsRow } from "./BlacklistSubscriptionsRow";
 
 // Sync is fire-and-forget on the backend; refetching after a short delay
 // usually catches the new entries_count/last_synced_at.
@@ -303,6 +304,7 @@ function BlacklistSourcesCard({ state, setSources, permissions, onSynced }: Blac
 
   const sources = state.kind === "ready" ? state.data : [];
   const canAddSource = permissions.includes("BLACKLIST_SOURCE_ADD");
+  const canViewSettings = permissions.includes("BLACKLIST_SETTINGS_VIEW");
 
   const handleAddSource = async () => {
     const url = sourceUrl.trim();
@@ -407,6 +409,10 @@ function BlacklistSourcesCard({ state, setSources, permissions, onSynced }: Blac
         </SectionFields>
       )}
 
+      {canViewSettings && (
+        <BlacklistSubscriptionsRow canUpdate={permissions.includes("BLACKLIST_SETTINGS_UPDATE")} />
+      )}
+
       {state.kind === "loading" && <Spinner size="card" />}
       {state.kind === "error" && <ErrorState text={t("common.loadError")} />}
       {state.kind === "ready" && sources.length === 0 && (
@@ -414,7 +420,7 @@ function BlacklistSourcesCard({ state, setSources, permissions, onSynced }: Blac
       )}
 
       {sources.length > 0 && (
-        <SectionRows divided={canAddSource}>
+        <SectionRows divided={canAddSource || canViewSettings}>
           {sources.map((source) => (
             <div key={source.id} className={`transition-opacity ${source.enabled ? "" : "opacity-60"}`}>
               <Row

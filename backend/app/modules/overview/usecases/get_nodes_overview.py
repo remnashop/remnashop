@@ -1,4 +1,5 @@
 from collections import defaultdict
+from datetime import datetime
 
 import httpx
 from loguru import logger
@@ -8,13 +9,16 @@ from remnapy.exceptions import ApiError
 from remnapy.models import NodeResponseDto
 
 from app.core.actor import Actor
+from app.core.db.uow import UnitOfWork
 from app.core.exceptions import RemnawavePanelUnavailableError
 from app.core.security.permissions import Permission
 from app.core.usecase import UseCase
+from app.modules.event_log import EventLogRepository
 from app.modules.overview.dto import CountryCardDto, NodeCardDto, NodesOverviewDto
+from app.modules.overview.node_offline import offline_since
 
 
-def _node_cards(nodes: list[NodeResponseDto]) -> list[NodeCardDto]:
+def _node_cards(nodes: list[NodeResponseDto], since: dict[str, datetime]) -> list[NodeCardDto]:
     cards = [
         NodeCardDto(
             name=n.name,
@@ -25,7 +29,7 @@ def _node_cards(nodes: list[NodeResponseDto]) -> list[NodeCardDto]:
             traffic_used_bytes=(
                 int(n.traffic_used_bytes) if n.traffic_used_bytes is not None else None
             ),
-            last_status_change=n.last_status_change,
+            offline_since=since.get(n.name),
         )
         for n in nodes
     ]
@@ -51,8 +55,15 @@ def _countries(cards: list[NodeCardDto]) -> list[CountryCardDto]:
 class GetNodesOverviewUseCase(UseCase[None, NodesOverviewDto]):
     required_permission = Permission.REMNAWAVE_NODES_VIEW
 
-    def __init__(self, remnawave_sdk: RemnawaveSDK) -> None:
+    def __init__(
+        self,
+        remnawave_sdk: RemnawaveSDK,
+        event_log_repository: EventLogRepository,
+        uow: UnitOfWork,
+    ) -> None:
         self._remnawave_sdk = remnawave_sdk
+        self._event_log_repository = event_log_repository
+        self._uow = uow
 
     async def _execute(self, actor: Actor, data: None) -> NodesOverviewDto:
         try:
@@ -65,5 +76,8 @@ class GetNodesOverviewUseCase(UseCase[None, NodesOverviewDto]):
         ) as error:
             logger.warning(f"Remnawave response unusable: {type(error).__name__}")
             return NodesOverviewDto(available=False, nodes=[], countries=[])
-        cards = _node_cards(nodes)
+        offline = [n.name for n in nodes if not n.is_connected and not n.is_disabled]
+        async with self._uow:
+            since = await offline_since(self._event_log_repository, offline)
+        cards = _node_cards(nodes, since)
         return NodesOverviewDto(available=True, nodes=cards, countries=_countries(cards))

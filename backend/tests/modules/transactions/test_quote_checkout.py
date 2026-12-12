@@ -1,12 +1,16 @@
 from dataclasses import replace
 from datetime import timedelta
 from decimal import Decimal
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
 from remnapy import RemnawaveSDK
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import AppConfig
+from app.core.db.models import Transaction
 from app.core.db.uow import UnitOfWork
 from app.core.enums import (
     Currency,
@@ -15,6 +19,7 @@ from app.core.enums import (
     PaymentMethodKind,
     PlanAvailability,
     PlanType,
+    TransactionStatus,
 )
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
@@ -29,6 +34,7 @@ from app.modules.plans.dto import (
     PlanDto,
     PlanSquadsDto,
     SetPlanDurationDto,
+    UpdatePlanDiscountDto,
     UpdatePlanDto,
 )
 from app.modules.plans.repository import PlanRepository
@@ -52,6 +58,7 @@ from tests.fakes.payment_texts import FixedPaymentTexts
 from tests.fakes.recurring import make_recurring_checkout
 from tests.fakes.remnawave import FakeUserStore, _user_payload
 from tests.modules.subscriptions.factories import make_change_credit_calculator, make_eligibility
+from tests.modules.transactions.test_repository import _order_dto
 from tests.modules.transactions.test_usecases import (
     _checkout_dto,
     _FakeFactory,
@@ -83,6 +90,7 @@ def pricer(
         SettingsRepository(plan_repository.session),
         make_change_credit_calculator(plan_repository.session, remnawave_sdk),
         GatewayRepository(plan_repository.session),
+        TransactionRepository(plan_repository.session),
     )
 
 
@@ -136,6 +144,7 @@ def checkout_use_case(
         LegalAcceptanceRecorder(legal_repository, translation_repository),
         FixedPaymentTexts(),
         make_recurring_checkout(plan_repository.session),
+        AsyncMock(),
     )
 
 
@@ -445,3 +454,186 @@ async def test_quote_with_method_includes_markup(
     assert (
         card.method_base_price - card.method_change_credit > plain.base_price - plain.change_credit
     )
+
+
+async def _yookassa_minimum(
+    gateway_repository: GatewayRepository, uow: UnitOfWork, amount: str
+) -> None:
+    async with uow:
+        await gateway_repository.update_settings(
+            PaymentGatewayType.YOOKASSA, {"min_amount": amount}
+        )
+
+
+async def _order_count(session: AsyncSession, user_id: int) -> int:
+    return (
+        await session.scalar(
+            select(func.count()).select_from(Transaction).where(Transaction.user_id == user_id)
+        )
+    ) or 0
+
+
+async def test_quote_carries_gateway_min_amount(
+    quote_use_case: QuoteCheckoutUseCase,
+    gateway_repository: GatewayRepository,
+    user_repository: UserRepository,
+    uow: UnitOfWork,
+    actor: UserDto,
+    plan: PlanDto,
+) -> None:
+    await _yookassa_minimum(gateway_repository, uow, "100")
+    buyer = await _set(user_repository, uow, actor, UpdateUserDto(personal_discount=97))
+
+    plain = await quote_use_case(buyer, _quote_dto(plan))
+    quote = await quote_use_case(
+        buyer, replace(_quote_dto(plan), gateway_type=PaymentGatewayType.YOOKASSA)
+    )
+
+    assert plain.final_price == Decimal("15")
+    assert plain.min_amount_raise == 0
+    assert quote.final_price == Decimal("100")
+    assert quote.min_amount_raise == Decimal("85")
+    assert quote.plan_price == Decimal("15")
+
+
+async def test_quote_ignores_a_minimum_in_another_currency(
+    quote_use_case: QuoteCheckoutUseCase,
+    gateway_repository: GatewayRepository,
+    user_repository: UserRepository,
+    uow: UnitOfWork,
+    actor: UserDto,
+    plan: PlanDto,
+) -> None:
+    # the minimum is in the gateway's own currency (RUB for YooKassa)
+    await _yookassa_minimum(gateway_repository, uow, "100")
+    buyer = await _set(user_repository, uow, actor, UpdateUserDto(personal_discount=97))
+
+    quote = await quote_use_case(
+        buyer,
+        replace(_quote_dto(plan), currency=Currency.USD, gateway_type=PaymentGatewayType.YOOKASSA),
+    )
+
+    assert quote.min_amount_raise == 0
+    assert quote.final_price == Decimal("15.00")
+
+
+async def test_checkout_stores_min_amount_raise(
+    checkout_use_case: CreateCheckoutUseCase,
+    gateway_repository: GatewayRepository,
+    transaction_repository: TransactionRepository,
+    user_repository: UserRepository,
+    uow: UnitOfWork,
+    _active_yookassa: None,
+    actor: UserDto,
+    plan: PlanDto,
+) -> None:
+    await _yookassa_minimum(gateway_repository, uow, "100")
+    buyer = await _set(user_repository, uow, actor, UpdateUserDto(personal_discount=97))
+
+    result = await checkout_use_case(
+        buyer, replace(_checkout_dto(buyer, plan), expected_price=Decimal("100"))
+    )
+
+    order = await transaction_repository.get_by_id(result.order_id)
+    assert order.final_price == Decimal("100")
+    assert order.min_amount_raise == Decimal("85")
+    # the raise is the gateway's, not the plan's: a later change credits 15
+    assert order.plan_snapshot.price_paid == Decimal("15")
+
+
+async def test_checkout_refuses_stale_expected_price_under_min_amount(
+    checkout_use_case: CreateCheckoutUseCase,
+    gateway_repository: GatewayRepository,
+    user_repository: UserRepository,
+    uow: UnitOfWork,
+    _active_yookassa: None,
+    actor: UserDto,
+    plan: PlanDto,
+) -> None:
+    await _yookassa_minimum(gateway_repository, uow, "100")
+    buyer = await _set(user_repository, uow, actor, UpdateUserDto(personal_discount=97))
+    before = await _order_count(gateway_repository.session, buyer.id)
+
+    with pytest.raises(ConflictError) as error:
+        await checkout_use_case(
+            buyer, replace(_checkout_dto(buyer, plan), expected_price=Decimal("15"))
+        )
+
+    assert error.value.code is ErrorCode.PRICE_CHANGED
+    assert await _order_count(gateway_repository.session, buyer.id) == before
+
+
+async def test_quote_drops_the_plan_discount_after_the_limit(
+    quote_use_case: QuoteCheckoutUseCase,
+    actor: UserDto,
+    plan: PlanDto,
+    plan_repository: PlanRepository,
+    transaction_repository: TransactionRepository,
+    uow: UnitOfWork,
+) -> None:
+    async with uow:
+        await plan_repository.update_discount(
+            UpdatePlanDiscountDto(
+                plan_id=plan.id,
+                discount_percent=30,
+                discount_starts_at=None,
+                discount_ends_at=None,
+                discount_purchase_limit=1,
+            )
+        )
+    assert (await quote_use_case(actor, _quote_dto(plan))).plan_discount_percent == 30
+
+    async with uow:
+        bought = await transaction_repository.create(
+            replace(
+                _order_dto(user_id=actor.id, plan_id=plan.id, idempotency_key="limit-used"),
+                plan_discount_percent=30,
+            )
+        )
+    await transaction_repository.mark_status(bought.id, TransactionStatus.PAID)
+    assert (await quote_use_case(actor, _quote_dto(plan))).plan_discount_percent == 0
+
+    await transaction_repository.mark_status(bought.id, TransactionStatus.REFUNDED)
+    assert (await quote_use_case(actor, _quote_dto(plan))).plan_discount_percent == 30
+
+    # an unpaid order at the sale price holds the use until it expires
+    async with uow:
+        await transaction_repository.create(
+            replace(
+                _order_dto(user_id=actor.id, plan_id=plan.id, idempotency_key="limit-pending"),
+                plan_discount_percent=30,
+            )
+        )
+    assert (await quote_use_case(actor, _quote_dto(plan))).plan_discount_percent == 0
+
+
+async def test_checkout_rechecks_the_plan_discount_limit_under_the_lock(
+    checkout_use_case: CreateCheckoutUseCase,
+    pricer: CheckoutPricer,
+    plan_repository: PlanRepository,
+    gateway_repository: GatewayRepository,
+    uow: UnitOfWork,
+    monkeypatch: pytest.MonkeyPatch,
+    _active_yookassa: None,
+    actor: UserDto,
+    plan: PlanDto,
+) -> None:
+    async with uow:
+        await plan_repository.update_discount(
+            UpdatePlanDiscountDto(
+                plan_id=plan.id,
+                discount_percent=30,
+                discount_starts_at=None,
+                discount_ends_at=None,
+                discount_purchase_limit=1,
+            )
+        )
+    # the quote sees the sale free, a racing checkout takes it before the lock
+    monkeypatch.setattr(pricer, "plan_discount_uses", AsyncMock(side_effect=[0, 1]))
+    before = await _order_count(gateway_repository.session, actor.id)
+
+    with pytest.raises(ConflictError) as error:
+        await checkout_use_case(actor, _checkout_dto(actor, plan))
+
+    assert error.value.code is ErrorCode.PRICE_CHANGED
+    assert await _order_count(gateway_repository.session, actor.id) == before

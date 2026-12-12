@@ -1,4 +1,5 @@
 from decimal import Decimal
+from unittest.mock import AsyncMock
 from uuid import uuid4
 
 import pytest
@@ -112,6 +113,7 @@ async def _rub_catalog_price(
         PricingRepository(plan_repository.session),
         make_eligibility(plan_repository.session),
         uow,
+        TransactionRepository(plan_repository.session),
     )
     plans = (await list_active_plans(OWNER)).plans
     catalog_plan = next(p for p in plans if p.id == plan.id)
@@ -147,7 +149,6 @@ async def test_rate_change_moves_catalog_but_not_existing_order(
             rate=Decimal("90"),
             rounding_mode=RoundingMode.INTEGER,
             charm_ending=None,
-            min_amount=Decimal("10"),
         )
     )
 
@@ -168,6 +169,7 @@ async def test_rate_change_moves_catalog_but_not_existing_order(
             SettingsRepository(plan_repository.session),
             make_change_credit_calculator(plan_repository.session, remnawave_sdk),
             gateway_repository,
+            TransactionRepository(plan_repository.session),
         ),
         user_repository,
         gateway_repository,
@@ -188,6 +190,7 @@ async def test_rate_change_moves_catalog_but_not_existing_order(
         ),
         FixedPaymentTexts(),
         make_recurring_checkout(plan_repository.session),
+        AsyncMock(),
     )
     result = await create_checkout(
         user,
@@ -214,7 +217,6 @@ async def test_rate_change_moves_catalog_but_not_existing_order(
             rate=Decimal("100"),
             rounding_mode=RoundingMode.INTEGER,
             charm_ending=None,
-            min_amount=Decimal("10"),
         ),
     )
 
@@ -243,7 +245,6 @@ async def test_switch_anchor_leaves_catalog_stable(
             rate=Decimal("95"),
             rounding_mode=RoundingMode.INTEGER,
             charm_ending=None,
-            min_amount=Decimal("10"),
         )
     )
     plan = await _create_active_plan(plan_repository, "integration-anchor-plan")

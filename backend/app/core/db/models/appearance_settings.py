@@ -21,6 +21,10 @@ class AppearanceSettings(BaseSql, TimestampMixin):
     # 3 tones pinned by hand, None items derived from the base; set as one unit
     shader_tones: Mapped[Optional[list[Optional[str]]]] = mapped_column(JSONB)
     shader_enabled: Mapped[bool] = mapped_column(Boolean(), default=True, server_default="true")
+    snow_enabled: Mapped[bool] = mapped_column(Boolean(), default=False, server_default="false")
+    snow_drifts_enabled: Mapped[bool] = mapped_column(
+        Boolean(), default=False, server_default="false"
+    )
 
     logo_content_type: Mapped[Optional[str]] = mapped_column(String(32))
     logo_extension: Mapped[Optional[str]] = mapped_column(String(8))

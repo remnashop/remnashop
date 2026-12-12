@@ -7,6 +7,7 @@ from sqlalchemy.orm import undefer
 
 from app.core.db.errors import constraint_name
 from app.core.db.models.blacklist import Blacklist
+from app.core.db.models.blacklist_settings import BlacklistSettings
 from app.core.db.models.blacklist_source import BlacklistSource
 from app.core.db.singleton import SINGLETON_ID, get_or_create_singleton
 from app.core.error_codes import ErrorCode
@@ -19,8 +20,10 @@ from app.modules.blacklist.dto import (
     BlacklistKind,
     BlacklistOriginDto,
     BlacklistOriginsDto,
+    BlacklistSettingsDto,
     BlacklistSourceDto,
     ParsedSourceList,
+    UpdateBlacklistSettingsDto,
 )
 from app.modules.blacklist.normalize import normalize_identity, removal_key
 
@@ -46,6 +49,21 @@ class BlacklistRepository:
             created_at=row.created_at,
             updated_at=row.updated_at,
         )
+
+    def _to_settings_dto(self, row: Optional[BlacklistSettings]) -> BlacklistSettingsDto:
+        if row is None:
+            return BlacklistSettingsDto()
+        return BlacklistSettingsDto.model_validate(row, from_attributes=True)
+
+    async def get_settings(self) -> BlacklistSettingsDto:
+        return self._to_settings_dto(await self.session.get(BlacklistSettings, SINGLETON_ID))
+
+    async def update_settings(self, data: UpdateBlacklistSettingsDto) -> BlacklistSettingsDto:
+        row = await get_or_create_singleton(self.session, BlacklistSettings, SINGLETON_ID)
+        row.subscription_action = data.subscription_action
+        await self.session.flush()
+        await self.session.refresh(row)
+        return self._to_settings_dto(row)
 
     async def get_blacklist(self) -> BlacklistDto:
         row = await self.session.get(Blacklist, SINGLETON_ID)

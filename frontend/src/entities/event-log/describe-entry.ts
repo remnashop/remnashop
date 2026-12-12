@@ -77,6 +77,7 @@ export function initiatorLabel(entry: EventLogEntry, t: TFunction): string {
 // payload field that picks `eventLog.eventVariants.<type>.<value>` over the plain title
 const TITLE_VARIANT_FIELD = "action";
 const TITLE_VARIANT_FIELD_OVERRIDES: Readonly<Record<string, string>> = {
+  BlacklistSettingsChangedEvent: "subscription_action",
   CabinetUserRegisteredEvent: "method",
   SubscriptionPurchasedEvent: "purchase_type",
 };

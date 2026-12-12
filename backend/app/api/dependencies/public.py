@@ -12,16 +12,17 @@ from app.api.errors import ApiError
 from app.core.actor import Actor, SyntheticActor
 from app.core.config import AppConfig
 from app.core.db.uow import UnitOfWork
-from app.core.enums import Role, SessionAudience
+from app.core.enums import PurchaseChannel, Role, SessionAudience
 from app.core.error_codes import ErrorCode
 from app.core.security import decode_access_token, hash_refresh_token
 from app.core.security.permissions import expand_token_scopes
 from app.core.utils.http import is_cabinet_proxied, is_ip_allowed, resolve_client_ip
+from app.core.utils.time import datetime_now
 from app.modules.access import is_restricted_for
 from app.modules.api_tokens import ApiTokenRepository
 from app.modules.auth import SessionRepository
 from app.modules.settings import GetAccessSettingsUseCase
-from app.modules.users import UserDto, UserRepository
+from app.modules.users import UserDto, UserRepository, last_seen_is_stale
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -130,6 +131,13 @@ async def get_auth_context(
             "Access denied from this IP address",
             code=ErrorCode.IP_NOT_ALLOWED,
         )
+
+    now = datetime_now()
+    if session.audience is SessionAudience.CABINET and last_seen_is_stale(
+        actor, PurchaseChannel.CABINET, now
+    ):
+        async with uow:
+            await user_repository.touch_last_seen(actor.id, PurchaseChannel.CABINET, now)
 
     return AuthContext(
         actor=actor,

@@ -70,6 +70,10 @@ class CheckoutQuoteResponse(ResponseModel):
     discount_source: DiscountSource
     final_price: Decimal
     currency: Currency
+    # already inside base_price and final_price; shown beside the method, never added again
+    method_markup_percent: Decimal
+    # already inside final_price: what the gateway's minimum added on top
+    min_amount_raise: Decimal
 
 
 class TransactionUserResponse(ResponseModel):
@@ -105,6 +109,7 @@ class TransactionResponse(ResponseModel):
     # admin only: the customer never learns of a markup
     markup_percent: int
     method_markup_percent: Decimal
+    min_amount_raise: Decimal
     final_price: Decimal
     change_credit: Decimal
     customer_email: Optional[str]

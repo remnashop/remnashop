@@ -22,6 +22,7 @@ import { LanguagePicker } from "@widgets/language-picker/LanguagePicker";
 import { ServerError, ServerUnreachable } from "@widgets/server-error/ServerError";
 import { isNavItemVisible, NAV_ITEMS } from "@widgets/sidebar/nav-items";
 import { Sidebar } from "@widgets/sidebar/Sidebar";
+import { SnowDriftLayer } from "@widgets/snowfall/Snowfall";
 import { Spinner } from "@shared/ui/Spinner";
 import { MobileNotice } from "./MobileNotice";
 
@@ -156,6 +157,7 @@ function DashboardShell({ onLogout, isLeaving, onLeft }: DashboardShellProps) {
           <main className="scroll-fade-top page-scroll flex min-h-0 flex-1 flex-col overflow-y-auto md:overflow-y-scroll md:has-[[data-fills-main]]:overflow-y-auto max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden pb-[calc(1rem+env(safe-area-inset-bottom))] px-4 pt-[calc(88px+env(safe-area-inset-top))] md:pb-5 md:pl-5 md:pr-[calc(1.25rem-var(--scrollbar-size))] md:pt-0">
             <AnimatedOutlet />
           </main>
+          <SnowDriftLayer />
           {/* dialogs portal here, not into `main` (see DialogPortal) */}
           <div id="dialog-root" />
         </motion.div>

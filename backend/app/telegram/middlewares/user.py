@@ -1,11 +1,11 @@
 from typing import Any, Awaitable, Callable, ClassVar
 
 from aiogram.enums import ChatType
-from aiogram.types import Chat, TelegramObject
+from aiogram.types import CallbackQuery, Chat, TelegramObject
 from dishka import AsyncContainer
 from fluentogram import TranslatorHub
 
-from app.core.constants import CONTAINER_KEY, USER_KEY
+from app.core.constants import CONTAINER_KEY, TELEGRAM_LINK_CALLBACK_PREFIX, USER_KEY
 from app.core.enums import AdLinkChannel, Locale, RegistrationSource
 from app.modules.access import CheckRegistrationAccessDto, CheckRegistrationAccessUseCase
 from app.modules.cabinet_auth import DeeplinkStore
@@ -57,6 +57,13 @@ class UserMiddleware(EventTypedMiddleware):
         referral_code = parse_referral_code(event)
         ad_link_code = parse_ad_link_code(event)
         channel = AdLinkChannel.BOT
+        # answering a link request registers nobody, like the start that asked it
+        if isinstance(event, CallbackQuery) and (event.data or "").startswith(
+            TELEGRAM_LINK_CALLBACK_PREFIX
+        ):
+            find_user = await container.get(FindTelegramUserUseCase)
+            data[USER_KEY] = await find_user.system(aiogram_user.id)
+            return await handler(event, data)
         # a newcomer arriving from the cabinet button registers with the cabinet's invite
         if webauth_token := parse_webauth_token(event):
             pending = await (await container.get(DeeplinkStore)).peek(webauth_token)
@@ -105,6 +112,7 @@ class UserMiddleware(EventTypedMiddleware):
                     telegram_language_code=aiogram_user.language_code,
                     telegram_is_premium=aiogram_user.is_premium,
                 ),
+                seen_in_bot=True,
             )
         )
         return await handler(event, data)

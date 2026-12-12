@@ -11,6 +11,7 @@ import { ChoiceChip } from "@shared/ui/ChoiceChip";
 import { DialogTabs } from "@shared/ui/DialogTabs";
 import { IconCircle } from "@shared/ui/glass/IconCircle";
 import { StatusPill } from "@shared/ui/glass/StatusPill";
+import { StatusSwitch } from "@shared/ui/glass/StatusSwitch";
 import { TabBar } from "@shared/ui/glass/TabBar";
 import { ToggleCapsule } from "@shared/ui/glass/ToggleCapsule";
 import { GroupToggle } from "@shared/ui/GroupToggle";
@@ -79,6 +80,14 @@ export function TabsSection() {
           value={segment}
           onChange={setSegment}
           panel
+          options={DEMO_TABS.map((tab) => ({ value: tab, label: label(tab) }))}
+        />
+      </Specimen>
+      <Specimen name="SegmentedPills disabled" usage={k("u.segmentedDisabled")}>
+        <SegmentedPills
+          value={segment}
+          onChange={setSegment}
+          disabled
           options={DEMO_TABS.map((tab) => ({ value: tab, label: label(tab) }))}
         />
       </Specimen>
@@ -159,6 +168,7 @@ function GroupToggleDemo() {
 
 export function BadgesSection() {
   const k = useKit();
+  const [feature, setFeature] = useState(true);
   return (
     <DebugSection id="badges">
       <Specimen name='Badge tone="…"' usage={k("u.badge")} wide>
@@ -201,6 +211,9 @@ export function BadgesSection() {
         <StatusPill tone="success">{k("s.status")}</StatusPill>
         <StatusPill tone="warning">{k("s.status")}</StatusPill>
         <StatusPill tone="error">{k("s.status")}</StatusPill>
+      </Specimen>
+      <Specimen name="StatusSwitch" usage={k("u.statusSwitch")}>
+        <StatusSwitch checked={feature} onChange={setFeature} saved={feature} label={feature ? k("s.featureOn") : k("s.featureOff")} />
       </Specimen>
       <Specimen name="CardPill" usage={k("u.cardPill")} stage="stretch">
         <div className="flex gap-2">
