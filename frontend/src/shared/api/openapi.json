@@ -8279,6 +8279,7 @@
           "SUBSCRIPTION_DELETED",
           "SUBSCRIPTION_DISABLED",
           "SUBSCRIPTION_EXPIRE_AT_IN_PAST",
+          "SUBSCRIPTION_HOLD_UNTIL_INVALID",
           "SUBSCRIPTION_LIMIT_REACHED",
           "SUBSCRIPTION_MISSING_IN_PANEL",
           "SUBSCRIPTION_NOT_FOUND",
@@ -9415,6 +9416,17 @@
         ],
         "title": "GrantSubscriptionRequest",
         "type": "object"
+      },
+      "HoldReason": {
+        "enum": [
+          "TORRENT",
+          "SHARING",
+          "ABUSE",
+          "PAYMENT_REVIEW",
+          "OTHER"
+        ],
+        "title": "HoldReason",
+        "type": "string"
       },
       "HostMemoryResponse": {
         "properties": {
@@ -12029,6 +12041,43 @@
             ],
             "title": "Grace Until"
           },
+          "held": {
+            "title": "Held",
+            "type": "boolean"
+          },
+          "hold_comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Comment"
+          },
+          "hold_reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HoldReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hold_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hold Until"
+          },
           "id": {
             "title": "Id",
             "type": "integer"
@@ -12126,6 +12175,10 @@
           "is_trial",
           "expire_at",
           "grace_until",
+          "held",
+          "hold_until",
+          "hold_reason",
+          "hold_comment",
           "is_unlimited",
           "url",
           "effective_traffic_limit",
@@ -13250,6 +13303,8 @@
           "SUBSCRIPTIONS_GRANT",
           "SUBSCRIPTIONS_PLAN_CHANGE",
           "SUBSCRIPTIONS_STATUS_MANAGE",
+          "SUBSCRIPTIONS_HOLD_PLACE",
+          "SUBSCRIPTIONS_HOLD_LIFT",
           "SUBSCRIPTIONS_TRAFFIC_RESET",
           "SUBSCRIPTIONS_LINK_REISSUE",
           "SUBSCRIPTIONS_DEVICES_VIEW",
@@ -13440,6 +13495,47 @@
         ],
         "title": "PinnedPriceAction",
         "type": "string"
+      },
+      "PlaceSubscriptionHoldRequest": {
+        "properties": {
+          "comment": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "notify_customer": {
+            "default": true,
+            "title": "Notify Customer",
+            "type": "boolean"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/HoldReason"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "PlaceSubscriptionHoldRequest",
+        "type": "object"
       },
       "PlanAccessRequest": {
         "properties": {
@@ -19448,6 +19544,13 @@
             ],
             "title": "Sub Last User Agent"
           },
+          "switch_offs": {
+            "items": {
+              "$ref": "#/components/schemas/SwitchOffResponse"
+            },
+            "title": "Switch Offs",
+            "type": "array"
+          },
           "tag": {
             "anyOf": [
               {
@@ -19503,6 +19606,7 @@
           "expire_at",
           "grace_until",
           "expiry_disabled_at",
+          "switch_offs",
           "is_unlimited",
           "created_at",
           "first_connected_at",
@@ -19673,6 +19777,13 @@
           "status": {
             "$ref": "#/components/schemas/SubscriptionStatus"
           },
+          "switch_offs": {
+            "items": {
+              "$ref": "#/components/schemas/SwitchOffResponse"
+            },
+            "title": "Switch Offs",
+            "type": "array"
+          },
           "tag": {
             "anyOf": [
               {
@@ -19728,6 +19839,7 @@
           "expire_at",
           "grace_until",
           "expiry_disabled_at",
+          "switch_offs",
           "is_unlimited",
           "created_at",
           "first_connected_at",
@@ -19997,6 +20109,13 @@
           "status": {
             "$ref": "#/components/schemas/SubscriptionStatus"
           },
+          "switch_offs": {
+            "items": {
+              "$ref": "#/components/schemas/SwitchOffResponse"
+            },
+            "title": "Switch Offs",
+            "type": "array"
+          },
           "tag": {
             "anyOf": [
               {
@@ -20041,6 +20160,7 @@
           "expire_at",
           "grace_until",
           "expiry_disabled_at",
+          "switch_offs",
           "is_unlimited",
           "created_at",
           "first_connected_at",
@@ -20110,6 +20230,88 @@
         ],
         "title": "SwitchAnchorRequest",
         "type": "object"
+      },
+      "SwitchOffResponse": {
+        "properties": {
+          "actor_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor Id"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "notify_customer": {
+            "title": "Notify Customer",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HoldReason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "$ref": "#/components/schemas/SwitchOffSource"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "source",
+          "until",
+          "reason",
+          "comment",
+          "notify_customer",
+          "actor_id",
+          "created_at"
+        ],
+        "title": "SwitchOffResponse",
+        "type": "object"
+      },
+      "SwitchOffSource": {
+        "enum": [
+          "ADMIN",
+          "EXPIRY",
+          "CHANNEL",
+          "BLACKLIST",
+          "PANEL"
+        ],
+        "title": "SwitchOffSource",
+        "type": "string"
       },
       "SystemMetadataResponse": {
         "properties": {

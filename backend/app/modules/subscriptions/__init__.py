@@ -40,8 +40,10 @@ from app.modules.subscriptions.events import (
     SubscriptionNotConnectedEvent,
     SubscriptionPurchasedEvent,
     SubscriptionRenewedEvent,
+    SubscriptionSwitchOffEvent,
     SubscriptionTrafficLimitedEvent,
     SubscriptionTrafficThresholdEvent,
+    SwitchOffSource,
     TorrentBlockerReportEvent,
 )
 from app.modules.subscriptions.grace import can_renew
@@ -163,8 +165,10 @@ __all__ = [
     "SubscriptionRenewedEvent",
     "SubscriptionRepository",
     "SubscriptionStatsRepository",
+    "SubscriptionSwitchOffEvent",
     "SubscriptionTrafficLimitedEvent",
     "SubscriptionTrafficThresholdEvent",
+    "SwitchOffSource",
     "TorrentBlockerReportEvent",
     "TrialCaptcha",
     "TrialChallenge",

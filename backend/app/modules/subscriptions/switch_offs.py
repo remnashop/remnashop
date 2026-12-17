@@ -1,0 +1,223 @@
+from collections.abc import Awaitable, Callable
+from datetime import datetime
+from typing import Optional, TypeAlias
+
+from loguru import logger
+from remnapy import RemnawaveSDK
+
+from app.core.db.uow import UnitOfWork
+from app.core.enums import SubscriptionStatus
+from app.core.utils.time import datetime_now
+from app.modules.settings import SettingsRepository
+from app.modules.subscriptions.dto import HoldReason, SubscriptionDto, SwitchOffDto
+from app.modules.subscriptions.events import SwitchOffLiftedBy, SwitchOffSource
+from app.modules.subscriptions.lifecycle import SubscriptionLifecycleService
+from app.modules.subscriptions.panel import drop_connections, turn_on
+from app.modules.subscriptions.repository import SubscriptionRepository
+
+# runs in the transaction that lifts, with the row as lifted: the caller's event goes there
+OnLifted: TypeAlias = Callable[[SubscriptionDto], Awaitable[None]]
+
+
+async def carry_switch_offs(
+    repository: SubscriptionRepository, old: SubscriptionDto, new: SubscriptionDto
+) -> SubscriptionDto:
+    """The reasons of a row replaced by `new` (mark_deleted lifted them from it). A row
+    switched on has none, as sync_status ends them all leaving DISABLED."""
+    if new.status is not SubscriptionStatus.DISABLED:
+        return new
+    for off in old.switch_offs:
+        if off.source is SwitchOffSource.EXPIRY and new.expire_at > datetime_now():
+            # the paid term ends it, as a renewal does
+            continue
+        new = await repository.add_switch_off(
+            new.id,
+            off.source,
+            now=off.created_at,
+            until=off.until,
+            reason=off.reason,
+            comment=off.comment,
+            notify_customer=off.notify_customer,
+            actor_id=off.actor_id,
+        )
+    return new
+
+
+def paused_meanwhile(before: SubscriptionDto, locked: SubscriptionDto) -> bool:
+    """A reason other than the expiry put while a purchase's panel call turned it on: that
+    pause saw the row off and left the panel alone."""
+    return any(
+        off.source is not SwitchOffSource.EXPIRY and off not in before.switch_offs
+        for off in locked.switch_offs
+    )
+
+
+async def switch_back_off(remnawave_sdk: RemnawaveSDK, subscription: SubscriptionDto) -> None:
+    """After the purchase's commit; the row is DISABLED with the pause's reason either way."""
+    try:
+        await remnawave_sdk.users.disable_user(subscription.remnawave_user_id)
+    except Exception:
+        logger.exception(f"Failed to switch paused subscription '{subscription.id}' back off")
+        return
+    await drop_connections(remnawave_sdk, subscription.remnawave_user_id)
+
+
+class SwitchOffService:
+    """Puts and lifts the reasons a subscription is switched off; the panel comes back on
+    only once the last one is gone."""
+
+    def __init__(
+        self,
+        subscription_repository: SubscriptionRepository,
+        settings_repository: SettingsRepository,
+        lifecycle_service: SubscriptionLifecycleService,
+        remnawave_sdk: RemnawaveSDK,
+        uow: UnitOfWork,
+    ) -> None:
+        self._subscription_repository = subscription_repository
+        self._settings_repository = settings_repository
+        self._lifecycle_service = lifecycle_service
+        self._remnawave_sdk = remnawave_sdk
+        self._uow = uow
+
+    async def claim(
+        self,
+        subscription_id: int,
+        source: SwitchOffSource,
+        *,
+        until: Optional[datetime] = None,
+        reason: Optional[HoldReason] = None,
+        comment: Optional[str] = None,
+        notify_customer: bool = True,
+        actor_id: Optional[int] = None,
+    ) -> SubscriptionDto:
+        """Committed before the caller switches the panel off, so the panel's echo finds
+        the reason and doesn't read the switch-off as its own."""
+        async with self._uow:
+            await self._subscription_repository.get_by_id_for_update(subscription_id)
+            return await self._subscription_repository.add_switch_off(
+                subscription_id,
+                source,
+                now=datetime_now(),
+                until=until,
+                reason=reason,
+                comment=comment,
+                notify_customer=notify_customer,
+                actor_id=actor_id,
+            )
+
+    async def abandon(self, subscription_id: int, source: SwitchOffSource) -> SubscriptionDto:
+        """The panel refused the switch-off the claim was for."""
+        async with self._uow:
+            await self._subscription_repository.get_by_id_for_update(subscription_id)
+            return await self._subscription_repository.lift_switch_off(
+                subscription_id,
+                source,
+                lifted_by=SwitchOffLiftedBy.SUPERSEDED,
+                now=datetime_now(),
+            )
+
+    async def release(
+        self,
+        subscription_id: int,
+        source: SwitchOffSource,
+        lifted_by: SwitchOffLiftedBy,
+        *,
+        keep_panel_off: bool = False,
+        expected: Optional[SwitchOffDto] = None,
+        on_lifted: Optional[OnLifted] = None,
+    ) -> SubscriptionDto:
+        """`expected`: lift only that reason, still unchanged under the lock."""
+        return await self._release(
+            subscription_id, {source}, lifted_by, keep_panel_off, expected, on_lifted
+        )
+
+    async def release_all(
+        self,
+        subscription_id: int,
+        lifted_by: SwitchOffLiftedBy,
+        *,
+        keep_panel_off: bool = False,
+        on_lifted: Optional[OnLifted] = None,
+    ) -> SubscriptionDto:
+        """Also turns on a DISABLED row left without a reason."""
+        return await self._release(
+            subscription_id, None, lifted_by, keep_panel_off, None, on_lifted
+        )
+
+    async def _release(
+        self,
+        subscription_id: int,
+        sources: Optional[set[SwitchOffSource]],
+        lifted_by: SwitchOffLiftedBy,
+        keep_panel_off: bool,
+        expected: Optional[SwitchOffDto],
+        on_lifted: Optional[OnLifted],
+    ) -> SubscriptionDto:
+        async with self._uow:
+            current = await self._subscription_repository.get_by_id_for_update(subscription_id)
+            seen = [
+                off
+                for off in current.switch_offs
+                if (sources is None or off.source in sources)
+                and (expected is None or off == expected)
+            ]
+            bare = sources is None and current.status is SubscriptionStatus.DISABLED
+            if not seen and (not bare or keep_panel_off):
+                return current
+            if (
+                keep_panel_off
+                or len(seen) < len(current.switch_offs)
+                or current.status is not SubscriptionStatus.DISABLED
+            ):
+                # nothing to turn on: another reason or the caller keeps it off, or it never was
+                lifted = await self._lift(subscription_id, seen, lifted_by)
+                if on_lifted is not None:
+                    await on_lifted(lifted)
+                return lifted
+            grace = await self._settings_repository.get_grace_settings()
+
+        # a refusal here leaves every reason in place
+        panel_status = await turn_on(self._remnawave_sdk, current, grace)
+
+        async with self._uow:
+            locked = await self._subscription_repository.get_by_id_for_update(subscription_id)
+            if locked.status is SubscriptionStatus.DELETED:
+                return locked
+            # a reason put again meanwhile (new terms, new claim) is a new one: it stays
+            unchanged = [off for off in locked.switch_offs if off in seen]
+            if seen and not unchanged:
+                if not locked.is_switched_off:
+                    # lifted by someone else meanwhile: the panel is on, as it should be
+                    return await self._lifecycle_service.sync_status(
+                        subscription_id, panel_status, lifted_by=lifted_by
+                    )
+                # every reason it came for was put again: nothing lifted
+                lifted = locked
+            else:
+                lifted = (
+                    await self._lift(subscription_id, unchanged, lifted_by) if unchanged else locked
+                )
+                if not lifted.is_switched_off:
+                    lifted = await self._lifecycle_service.sync_status(
+                        subscription_id, panel_status, lifted_by=lifted_by
+                    )
+                if on_lifted is not None:
+                    await on_lifted(lifted)
+                if not lifted.is_switched_off:
+                    return lifted
+
+        # a reason put meanwhile wants it off
+        await self._remnawave_sdk.users.disable_user(current.remnawave_user_id)
+        await drop_connections(self._remnawave_sdk, current.remnawave_user_id)
+        return lifted
+
+    async def _lift(
+        self, subscription_id: int, offs: list[SwitchOffDto], lifted_by: SwitchOffLiftedBy
+    ) -> SubscriptionDto:
+        now = datetime_now()
+        for off in offs:
+            lifted = await self._subscription_repository.lift_switch_off(
+                subscription_id, off.source, lifted_by=lifted_by, now=now
+            )
+        return lifted

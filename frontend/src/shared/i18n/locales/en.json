@@ -890,6 +890,7 @@
       "ReferralSettingsChangedEvent": "Referral settings changed",
       "SubscriptionEditedEvent": "Subscription edited by admin",
       "SubscriptionGrantedEvent": "Subscription granted",
+      "SubscriptionSwitchOffEvent": "Subscription switched off",
       "SubscriptionExpiringEvent": "Subscription expiring",
       "SubscriptionExpiredEvent": "Subscription expired",
       "SubscriptionGraceStartedEvent": "Grace period started",
@@ -1137,6 +1138,11 @@
         "pull_from_panel": "Subscription pulled from panel",
         "push_to_panel": "Subscription pushed to panel",
         "refund_rollback": "Subscription rolled back after refund"
+      },
+      "SubscriptionSwitchOffEvent": {
+        "add": "Subscription switched off",
+        "update": "Subscription switch-off changed",
+        "lift": "Subscription switch-off lifted"
       },
       "TranslationChangedEvent": {
         "update": "Translations changed",
@@ -2676,6 +2682,8 @@
     "SUBSCRIPTIONS_GRANT": "Grant subscriptions",
     "SUBSCRIPTIONS_PLAN_CHANGE": "Change subscription plans",
     "SUBSCRIPTIONS_STATUS_MANAGE": "Enable and disable subscriptions",
+    "SUBSCRIPTIONS_HOLD_PLACE": "Pause subscriptions",
+    "SUBSCRIPTIONS_HOLD_LIFT": "Lift subscription pauses",
     "SUBSCRIPTIONS_TRAFFIC_RESET": "Reset subscription traffic",
     "SUBSCRIPTIONS_LINK_REISSUE": "Reissue subscription links",
     "SUBSCRIPTIONS_DEVICES_VIEW": "View subscription devices",
@@ -4358,7 +4366,6 @@
     "trial": "Trial",
     "grace": "Grace period",
     "graceUntil": "Grace period until {{date}}",
-    "disabledByExpiry": "Switched off after expiry",
     "unlimited": "Unlimited",
     "trafficUnlimited": "Traffic ∞",
     "devicesUnlimited": "Devices ∞",
@@ -4374,7 +4381,8 @@
       "LIMITED": "Limited",
       "EXPIRED": "Expired",
       "DISABLED": "Disabled",
-      "DELETED": "Deleted"
+      "DELETED": "Deleted",
+      "PAUSED": "Paused"
     },
     "fields": {
       "traffic": "Traffic",
@@ -4514,16 +4522,46 @@
     },
     "actions": {
       "enable": "Enable",
-      "disable": "Disable",
       "enabled": "Subscription enabled.",
-      "disabled": "Subscription disabled.",
       "resetTraffic": "Reset traffic",
       "trafficReset": "Traffic reset.",
       "reissue": "Reissue link",
       "reissueConfirmTitle": "Reissue the link?",
       "reissueConfirm": "The current link will stop working for the client.",
       "reissued": "Link reissued.",
-      "error": "Failed to apply the action."
+      "error": "Failed to apply the action.",
+      "hold": "Pause",
+      "changeHold": "Change pause",
+      "lift": "Resume",
+      "held": "Subscription paused.",
+      "lifted": "Subscription resumed.",
+      "enableConfirm": "Removes every reason it is switched off and enables the subscription."
+    },
+    "hold": {
+      "title": "Pause the subscription",
+      "until": "Pause for",
+      "untilLifted": "Until lifted",
+      "custom": "Custom date",
+      "m30": "30 min",
+      "h1": "1 hour",
+      "h24": "24 hours",
+      "d7": "7 days",
+      "reason": "Reason",
+      "comment": "Comment",
+      "commentPlaceholder": "Shown to the customer",
+      "submit": "Pause",
+      "error": "Failed to pause the subscription.",
+      "commentLabel": "Pause comment",
+      "torrents_one": "Torrent reports in 7 days: {{count}}",
+      "torrents_other": "Torrent reports in 7 days: {{count}}",
+      "reasons": {
+        "TORRENT": "Torrents",
+        "SHARING": "Subscription sharing",
+        "ABUSE": "Rule violation",
+        "PAYMENT_REVIEW": "Payment review",
+        "OTHER": "Other"
+      },
+      "silent": "Don't notify the customer"
     },
     "panelSync": {
       "menuItem": "Sync with panel",
@@ -4610,6 +4648,15 @@
       "disabledHint": "Disabled: {{count}}",
       "neverConnected": "Never connected",
       "neverConnectedHint": "{{percent}} of paid"
+    },
+    "switchOff": {
+      "label": "Switched off",
+      "pausedUntil": "Paused until {{date}} — {{reason}}",
+      "pausedIndefinitely": "Paused until lifted — {{reason}}",
+      "EXPIRY": "Off: expired",
+      "CHANNEL": "Off: left the channel",
+      "BLACKLIST": "Off: blacklisted",
+      "PANEL": "Off in the panel"
     }
   },
   "donate": {
@@ -5326,6 +5373,7 @@
     "SUBSCRIPTION_DELETED": "The subscription has been deleted.",
     "SUBSCRIPTION_DISABLED": "This subscription is disabled.",
     "SUBSCRIPTION_EXPIRE_AT_IN_PAST": "The expiry date must be in the future.",
+    "SUBSCRIPTION_HOLD_UNTIL_INVALID": "Pick a pause end in the future, no more than a year ahead.",
     "TRIAL_NOT_RENEWABLE": "A trial can’t be renewed or changed. Buy a subscription instead.",
     "SUBSCRIPTION_LIMIT_REACHED": "The subscription limit is reached.",
     "SUBSCRIPTION_MISSING_IN_PANEL": "The panel has no user for this subscription: send it to the panel or delete it.",

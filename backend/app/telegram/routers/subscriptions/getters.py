@@ -73,6 +73,24 @@ def card_grace(runner: TranslatorRunner, subscription: SubscriptionDto) -> str:
     return TrustedHtml(f"\n{line}") if line else ""
 
 
+def card_hold(runner: TranslatorRunner, subscription: SubscriptionDto) -> str:
+    """The hold block set off from the limits by an empty line; empty without a hold."""
+    hold = subscription.admin_hold
+    if hold is None:
+        return ""
+    return TrustedHtml(
+        "\n"
+        + render_window_text(
+            runner,
+            "frg-subscription-card-hold",
+            until=format_datetime(hold.until),
+            has_until="yes" if hold.until else "no",
+            reason=hold.reason.value if hold.reason else "",
+            comment=hold.comment or "",
+        )
+    )
+
+
 def _platform_icon_key(platform: Optional[str]) -> str:
     normalized = (platform or "default").lower()
     return normalized if normalized in _KNOWN_PLATFORMS else "default"
@@ -387,6 +405,7 @@ async def subscription_card_getter(
                 else _auto_renew_block(recurring, runner)
             ),
             grace=card_grace(runner, subscription),
+            hold=card_hold(runner, subscription),
             **resolve_variable_kwargs(data),
         )
     data["buttons"] = await render_dialog_buttons(

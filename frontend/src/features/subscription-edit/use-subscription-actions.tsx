@@ -1,19 +1,20 @@
-import { Ban, CirclePlay, Link2, RefreshCw, RotateCcw } from "lucide-react";
+import { CirclePlay, Link2, Pause, RefreshCw, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
   type SubscriptionListItem,
-  disableSubscription,
   enableSubscription,
+  liftSubscriptionHold,
   reissueSubscriptionLink,
   resetSubscriptionTraffic,
 } from "@entities/subscriptions/api";
 import { useAccountPermissions } from "@entities/user/use-current-user";
+import { PanelSyncDialog } from "@features/subscription-edit/PanelSyncDialog";
+import { SubscriptionHoldDialog } from "@features/subscription-edit/SubscriptionHoldDialog";
 import { getErrorMessage } from "@shared/api/http";
 import { toast } from "@shared/lib/toast";
 import type { ActionMenuItem } from "@shared/ui/ActionMenu";
-import { PanelSyncDialog } from "@features/subscription-edit/PanelSyncDialog";
 import { ConfirmDialog } from "@shared/ui/ConfirmDialog";
 
 export function useSubscriptionActions(
@@ -24,6 +25,8 @@ export function useSubscriptionActions(
   const permissions = useAccountPermissions(subscription.user_id);
   const [isConfirmingReissue, setIsConfirmingReissue] = useState(false);
   const [isSyncingWithPanel, setIsSyncingWithPanel] = useState(false);
+  const [isHolding, setIsHolding] = useState(false);
+  const [isConfirmingEnable, setIsConfirmingEnable] = useState(false);
 
   const run = async (action: () => Promise<SubscriptionListItem>, done: string) => {
     try {
@@ -36,20 +39,19 @@ export function useSubscriptionActions(
 
   const items: ActionMenuItem[] = [];
   if (subscription.status !== "DELETED") {
-    if (permissions.includes("SUBSCRIPTIONS_STATUS_MANAGE")) {
-      items.push(
-        subscription.status === "DISABLED"
-          ? {
-              label: t("subscriptions.actions.enable"),
-              icon: CirclePlay,
-              onClick: () => void run(() => enableSubscription(subscription.id), t("subscriptions.actions.enabled")),
-            }
-          : {
-              label: t("subscriptions.actions.disable"),
-              icon: Ban,
-              onClick: () => void run(() => disableSubscription(subscription.id), t("subscriptions.actions.disabled")),
-            },
-      );
+    const isHeld = subscription.switch_offs.some((off) => off.source === "ADMIN");
+    if (isHeld && permissions.includes("SUBSCRIPTIONS_HOLD_LIFT")) {
+      items.push({
+        label: t("subscriptions.actions.lift"),
+        icon: CirclePlay,
+        onClick: () => void run(() => liftSubscriptionHold(subscription.id), t("subscriptions.actions.lifted")),
+      });
+    }
+    if (permissions.includes("SUBSCRIPTIONS_HOLD_PLACE")) {
+      items.push({ label: t(isHeld ? "subscriptions.actions.changeHold" : "subscriptions.actions.hold"), icon: Pause, onClick: () => setIsHolding(true) });
+    }
+    if ((subscription.status === "DISABLED" || subscription.switch_offs.length > 0) && permissions.includes("SUBSCRIPTIONS_STATUS_MANAGE")) {
+      items.push({ label: t("subscriptions.actions.enable"), icon: CirclePlay, onClick: () => setIsConfirmingEnable(true) });
     }
     if (permissions.includes("SUBSCRIPTIONS_TRAFFIC_RESET")) {
       items.push({
@@ -94,6 +96,20 @@ export function useSubscriptionActions(
     />
   ) : null;
 
+  const enableConfirm = isConfirmingEnable ? (
+    <ConfirmDialog
+      title={t("subscriptions.actions.enable")}
+      message={t("subscriptions.actions.enableConfirm")}
+      confirmLabel={t("subscriptions.actions.enable")}
+      cancelLabel={t("common.cancel")}
+      onConfirm={() => {
+        setIsConfirmingEnable(false);
+        void run(() => enableSubscription(subscription.id), t("subscriptions.actions.enabled"));
+      }}
+      onCancel={() => setIsConfirmingEnable(false)}
+    />
+  ) : null;
+
   const panelSync = isSyncingWithPanel ? (
     <PanelSyncDialog
       subscription={subscription}
@@ -102,12 +118,18 @@ export function useSubscriptionActions(
     />
   ) : null;
 
+  const hold = isHolding ? (
+    <SubscriptionHoldDialog subscription={subscription} onChanged={apply} onClose={() => setIsHolding(false)} />
+  ) : null;
+
   return {
     items,
     confirm: (
       <>
         {confirm}
+        {enableConfirm}
         {panelSync}
+        {hold}
       </>
     ),
   };
