@@ -2882,6 +2882,11 @@ export interface components {
             internal_squads: string[];
             /** Tag */
             tag: string | null;
+            /**
+             * Traffic Grace Enabled
+             * @default false
+             */
+            traffic_grace_enabled: boolean;
             /** Traffic Limit Mb */
             traffic_limit_mb: number;
             traffic_limit_strategy: components["schemas"]["TrafficLimitStrategy"];
@@ -3726,6 +3731,8 @@ export interface components {
             expire_at: string;
             /** External Squad */
             external_squad: string | null;
+            /** Grace Reason */
+            grace_reason: ("EXPIRED" | "LIMITED") | null;
             /** Grace Until */
             grace_until: string | null;
             /** Id */
@@ -6016,6 +6023,8 @@ export interface components {
             external_squad: string | null;
             /** First Connected At */
             first_connected_at: string | null;
+            /** Grace Reason */
+            grace_reason: ("EXPIRED" | "LIMITED") | null;
             /** Grace Until */
             grace_until: string | null;
             /** Id */
@@ -6077,6 +6086,8 @@ export interface components {
             external_squad: string | null;
             /** First Connected At */
             first_connected_at: string | null;
+            /** Grace Reason */
+            grace_reason: ("EXPIRED" | "LIMITED") | null;
             /** Grace Until */
             grace_until: string | null;
             /** Id */
@@ -6169,6 +6180,8 @@ export interface components {
             external_squad: string | null;
             /** First Connected At */
             first_connected_at: string | null;
+            /** Grace Reason */
+            grace_reason: ("EXPIRED" | "LIMITED") | null;
             /** Grace Until */
             grace_until: string | null;
             /** Id */
@@ -6842,6 +6855,8 @@ export interface components {
             internal_squads?: string[] | null;
             /** Tag */
             tag?: string | null;
+            /** Traffic Grace Enabled */
+            traffic_grace_enabled?: boolean | null;
             /** Traffic Limit Mb */
             traffic_limit_mb?: number | null;
             traffic_limit_strategy?: components["schemas"]["TrafficLimitStrategy"] | null;
