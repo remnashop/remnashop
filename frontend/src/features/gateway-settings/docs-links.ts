@@ -26,4 +26,5 @@ export const GATEWAY_DOCS_URLS: Readonly<Record<string, string>> = {
   CISPAY: "https://cispay.app/developers",
   PAY_2328: "https://2328.io/api/payments",
   RECRYPTO: "https://app.recrypto.me/docs",
+  CRIPAY: "https://docs.cripay.app/docs/quickstart",
 };

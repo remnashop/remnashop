@@ -4027,7 +4027,7 @@ export interface components {
          * PaymentGatewayType
          * @enum {string}
          */
-        PaymentGatewayType: "TELEGRAM_STARS" | "YOOKASSA" | "YOOMONEY" | "VALUTIX" | "CRYPTOMUS" | "HELEKET" | "CRYPTOPAY" | "FREEKASSA" | "MULENPAY" | "PAYMASTER" | "PLATEGA" | "ROBOKASSA" | "URLPAY" | "WATA" | "ROLLYPAY" | "ANTILOPAY" | "PAYPALYCH" | "RIOPAY" | "AURAPAY" | "SEVERPAY" | "LAVA" | "CLOUDPAYMENTS" | "PAYPEAR" | "CISPAY" | "PAY_2328" | "RECRYPTO";
+        PaymentGatewayType: "TELEGRAM_STARS" | "YOOKASSA" | "YOOMONEY" | "VALUTIX" | "CRYPTOMUS" | "HELEKET" | "CRYPTOPAY" | "FREEKASSA" | "MULENPAY" | "PAYMASTER" | "PLATEGA" | "ROBOKASSA" | "URLPAY" | "WATA" | "ROLLYPAY" | "ANTILOPAY" | "PAYPALYCH" | "RIOPAY" | "AURAPAY" | "SEVERPAY" | "LAVA" | "CLOUDPAYMENTS" | "PAYPEAR" | "CISPAY" | "PAY_2328" | "RECRYPTO" | "CRIPAY";
         /**
          * PaymentMethodKind
          * @enum {string}

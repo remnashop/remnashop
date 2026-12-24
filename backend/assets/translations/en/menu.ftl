@@ -675,6 +675,7 @@ gateway-name =
     .CISPAY = cisPay
     .PAY_2328 = 2328.io
     .RECRYPTO = ReCrypto
+    .CRIPAY = Cripay
 
 ntf-referrals =
     .disabled = ❌ The referral program isn't running right now.
