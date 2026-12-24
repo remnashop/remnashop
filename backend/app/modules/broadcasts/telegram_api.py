@@ -27,6 +27,8 @@ _MEDIA_METHODS: Final[dict[BroadcastMediaType, tuple[str, str]]] = {
     BroadcastMediaType.DOCUMENT: ("sendDocument", "document"),
 }
 _RICH_METHOD: Final[str] = "sendRichMessage"
+# what Telegram's refusals of a rich message start with
+_TEXT_REFUSED: Final[str] = "RICH_MESSAGE_"
 _RICH_MEDIA_ID: Final[str] = "media"
 _RICH_UPLOAD_FIELD: Final[str] = "media_file"
 # a GIF has no link kind of its own
@@ -68,6 +70,11 @@ class SendResult:
     file_id: Optional[str] = None
     error: Optional[str] = None
     retry_after: Optional[float] = None
+
+    @property
+    def is_text_refused(self) -> bool:
+        # about the message itself, not the recipient
+        return self.outcome is SendOutcome.FAILED and _TEXT_REFUSED in (self.error or "")
 
 
 class TelegramClientFactory:

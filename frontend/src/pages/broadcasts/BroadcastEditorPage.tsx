@@ -365,6 +365,7 @@ function BroadcastEditor({ initial, botLocales, defaultLocale }: BroadcastEditor
                   onLocaleChange={setActiveLocale}
                   botLocales={botLocales}
                   hasMedia={Boolean(broadcast?.media_type)}
+                  savedFormat={baseline.text_format}
                   disabled={!canEdit}
                 >
                   <MediaField

@@ -93,3 +93,26 @@ def test_markdown_shop_link_is_raw_everywhere(text: str) -> None:
     link = "https://t.me/my_bot?start=ref_a_b"
     out = render_markdown(text, {"referral_link": link})
     assert out == text.replace("{ $referral_link }", link)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        '[go](https://e.com/?c={ $name } "Sale")',
+        "[go](https://e.com/(a)?c={ $name })",
+        "[go]( https://e.com/?c={ $name } )",
+    ],
+)
+def test_markdown_value_in_any_link_address_is_quoted(text: str) -> None:
+    out = render_markdown(text, {"name": "A-B) c"})
+    assert out == text.replace("{ $name }", "A-B%29%20c")
+
+
+def test_markdown_value_in_a_link_title_is_escaped() -> None:
+    out = render_markdown('[go](https://e.com "{ $name }")', {"name": 'a" b'})
+    assert out == '[go](https://e.com "a&#34; b")'
+
+
+def test_markdown_value_in_an_unclosed_fence_is_raw() -> None:
+    out = render_markdown("{ $name }\n```\n{ $name }", {"name": "A-B"})
+    assert out == "A&#45;B\n```\nA-B"

@@ -1,4 +1,4 @@
-from typing import Sequence, Union
+from typing import Final, Sequence, Union
 
 import sqlalchemy as sa
 from alembic import op
@@ -8,7 +8,7 @@ down_revision: Union[str, None] = "1084"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
-_FORMAT = sa.Enum("HTML", "MARKDOWN", name="broadcasttextformat")
+_FORMAT: Final[sa.Enum] = sa.Enum("HTML", "MARKDOWN", name="broadcasttextformat")
 
 
 def upgrade() -> None:

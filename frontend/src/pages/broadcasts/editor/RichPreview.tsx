@@ -1,11 +1,11 @@
 import { useTranslation } from "react-i18next";
-import Markdown from "react-markdown";
+import Markdown, { defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 import { PREMIUM_EMOJI_RE } from "@entities/dialogs/api";
 
 const VARIABLE_RE = /\{\s*\$([a-z_]+)\s*\}/g;
-const CODE_RE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|``[^\n]*?``|`[^`\n]*`)/;
+const CODE_RE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|^ {0,3}(?:```|~~~)[\s\S]*|``[^\n]*?``|`[^`\n]*`)/m;
 const PUNCTUATION_RE = /[!-/:-@[-`{-~]/g;
 
 // mirrors the backend: a value is escaped but in code, where entities stay visible; the shop's link never is
@@ -31,6 +31,8 @@ export function RichPreview({ value, values }: { value: string; values: Record<s
       <Markdown
         skipHtml
         remarkPlugins={[remarkGfm]}
+        // the default drops Telegram's own links
+        urlTransform={(url) => (url.startsWith("tg://") ? url : defaultUrlTransform(url))}
         components={{
           a: ({ href, children }) => (
             <a href={href} target="_blank" rel="noreferrer">

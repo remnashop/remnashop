@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -33,6 +33,7 @@ interface ContentEditorProps {
   /** the bot's active locales, the ones a text can be added for */
   botLocales: string[];
   hasMedia: boolean;
+  savedFormat: BroadcastTextFormat;
   disabled: boolean;
   /** the media block, under the text */
   children: ReactNode;
@@ -45,13 +46,15 @@ export function ContentEditor({
   onLocaleChange,
   botLocales,
   hasMedia,
+  savedFormat,
   disabled,
   children,
 }: ContentEditorProps) {
   const { t } = useTranslation();
   const fieldRef = useRef<RichTextFieldHandle>(null);
   const markdownRef = useRef<MarkdownFieldHandle>(null);
-  const [initialFormat] = useState(form.text_format);
+  const needsMarkupCheck =
+    form.text_format !== savedFormat && Object.values(form.contents).some((content) => content.text.trim());
   const isRich = form.text_format === "MARKDOWN";
   const text = form.contents[activeLocale]?.text ?? "";
   const length = sentTextLength(text);
@@ -95,7 +98,7 @@ export function ContentEditor({
         </div>
         <p className="text-xs text-muted-foreground">
           {t(`broadcasts.editor.format.hint.${form.text_format}`)}
-          {form.text_format !== initialFormat && text.trim() && ` ${t("broadcasts.editor.format.switchHint")}`}
+          {needsMarkupCheck && ` ${t("broadcasts.editor.format.switchHint")}`}
         </p>
       </div>
 

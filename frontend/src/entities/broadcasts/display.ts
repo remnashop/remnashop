@@ -43,13 +43,26 @@ function plainText(html: string): string {
     .replace(/&amp;/g, "&");
 }
 
+// only what a one-line title needs, not a Markdown parser
+function plainMarkdown(text: string): string {
+  return text
+    .replace(PREMIUM_EMOJI_RE, "$1")
+    .replace(/<[^>]*>/g, "")
+    .replace(/^\s*(?:```|~~~).*$/gm, "")
+    .replace(/^\s*[-*_|:\s]+$/gm, "")
+    .replace(/^\s*(?:#{1,6}\s+|>\s?|[-*+]\s+|\d+\.\s+)+/gm, "")
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/\*+|~~|`+|\|\||==/g, "")
+    .replace(/^\s*\||\|\s*$/gm, "");
+}
+
 export function broadcastTitle(
-  b: Pick<BroadcastInput, "title" | "contents" | "default_locale">,
+  b: Pick<BroadcastInput, "title" | "text_format" | "contents" | "default_locale">,
   fallback: string,
 ): string {
   if (b.title) return b.title;
   const text = b.contents[b.default_locale]?.text ?? "";
-  const line = plainText(text)
+  const line = (b.text_format === "MARKDOWN" ? plainMarkdown(text) : plainText(text))
     .split("\n")
     .map((part) => part.trim())
     .find(Boolean);

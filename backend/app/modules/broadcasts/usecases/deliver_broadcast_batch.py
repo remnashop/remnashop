@@ -55,6 +55,8 @@ from app.modules.users import UserRepository, mark_bot_blocked
 
 _TOKEN_REJECTED: Final[str] = "Bot token was rejected"
 _MEDIA_MISSING: Final[str] = "Media file is missing"
+# refusals of the text in a row, nobody reached in between: the rest would get the same
+_MAX_TEXT_REFUSALS: Final[int] = 5
 # how stale the dashboard's progress counters may get mid-broadcast
 _RECOUNT_EVERY_S: Final[int] = 15
 
@@ -93,6 +95,7 @@ class DeliverBroadcastBatchUseCase(UseCase[int, None]):
         self._redis = redis
         self._lock: Lock
         self._session_lock = asyncio.Lock()
+        self._text_refusals = 0
 
     async def _execute(self, actor: Actor, data: int) -> None:
         # one delivery chain per broadcast; a stall re-kick while it lives is a no-op
@@ -203,7 +206,7 @@ class DeliverBroadcastBatchUseCase(UseCase[int, None]):
                 *(send(r, media) for r in group), return_exceptions=True
             )
             # the whole group commits before an error leaves the chain
-            recorded = await self._record(
+            error = await self._record(
                 broadcast_id,
                 [
                     (recipient, outcome)
@@ -214,8 +217,8 @@ class DeliverBroadcastBatchUseCase(UseCase[int, None]):
             for outcome in outcomes:
                 if isinstance(outcome, BaseException):
                     raise outcome
-            if not recorded:
-                await self._fail(broadcast_id, _TOKEN_REJECTED)
+            if error is not None:
+                await self._fail(broadcast_id, error)
                 return False
             if not await self._still_sending(broadcast_id):
                 return False
@@ -240,8 +243,9 @@ class DeliverBroadcastBatchUseCase(UseCase[int, None]):
             except FileNotFoundError:
                 await self._fail(broadcast_id, _MEDIA_MISSING)
                 return False, media
-            if not await self._record(broadcast_id, [(recipient, result)]):
-                await self._fail(broadcast_id, _TOKEN_REJECTED)
+            error = await self._record(broadcast_id, [(recipient, result)])
+            if error is not None:
+                await self._fail(broadcast_id, error)
                 return False, media
             if result.file_id:
                 media = replace(media, file_id=result.file_id, path=None)
@@ -294,9 +298,9 @@ class DeliverBroadcastBatchUseCase(UseCase[int, None]):
 
     async def _record(
         self, broadcast_id: int, results: list[tuple[PendingRecipientDto, SendResult]]
-    ) -> bool:
-        # False: token rejected, those recipients left pending for the caller to
-        # fail the broadcast. One transaction for the group.
+    ) -> Optional[str]:
+        # why the caller has to fail the broadcast; a rejected token leaves its
+        # recipients pending. One transaction for the group.
         recorded = [
             (r, result) for r, result in results if result.outcome is not SendOutcome.UNAUTHORIZED
         ]
@@ -308,7 +312,16 @@ class DeliverBroadcastBatchUseCase(UseCase[int, None]):
                 for recipient, result in recorded:
                     await self._record_one(recipient, result)
             await self._lock.reacquire()
-        return len(recorded) == len(results)
+        if len(recorded) < len(results):
+            return _TOKEN_REJECTED
+        for _, result in results:
+            if result.is_text_refused:
+                self._text_refusals += 1
+            elif result.outcome is SendOutcome.SENT:
+                self._text_refusals = 0
+            if self._text_refusals >= _MAX_TEXT_REFUSALS:
+                return f"Telegram refuses the text: {result.error}"
+        return None
 
     async def _record_one(self, recipient: PendingRecipientDto, result: SendResult) -> None:
         if result.outcome is SendOutcome.SENT:

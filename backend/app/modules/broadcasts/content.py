@@ -47,10 +47,13 @@ _MARKDOWN_ESCAPES: Final[dict[int, str]] = str.maketrans(
 # what looks like code may be parsed as text (in a table cell, after a backslash), so a raw
 # value there can't hold what a link, an image or a tag is made of
 _MARKDOWN_CODE_STRIPPED: Final[dict[int, None]] = dict.fromkeys(map(ord, "`|[]<>"))
-# where Telegram doesn't decode entities: code, then a link's address
+# where Telegram doesn't decode entities: code (an unclosed fence runs to the end), then
+# a link's address, up to its title or closing parenthesis
+_ADDRESS_CHAR: Final[str] = r"[^()\s{]|\{\s*\$[a-z_]+\s*\}|\{(?!\s*\$)"
 _MARKDOWN_RAW_RE: Final[re.Pattern[str]] = re.compile(
-    r"(?P<code>```.*?```|~~~.*?~~~|``[^\n]*?``|`[^`\n]*`)|\]\((?:[^()\s{]|\{\s*\$[a-z_]+\s*\}|\{(?!\s*\$))*\)",
-    re.DOTALL,
+    r"(?P<code>```.*?```|~~~.*?~~~|^ {0,3}(?:```|~~~).*|``[^\n]*?``|`[^`\n]*`)"
+    rf"|\]\([ \t]*(?:{_ADDRESS_CHAR}|\((?:{_ADDRESS_CHAR})*\))*",
+    re.DOTALL | re.MULTILINE,
 )
 
 
