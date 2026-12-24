@@ -51,6 +51,7 @@ _DUPLICATED_COLUMNS: Final[tuple[str, ...]] = (
     "category",
     "audience",
     "default_locale",
+    "text_format",
     "contents",
     "buttons",
     "promocode_id",
@@ -112,6 +113,7 @@ class BroadcastRepository:
             "promocode_id": data.promocode_id,
             "post_to_channel": data.post_to_channel,
             "delivery": data.delivery,
+            "text_format": data.text_format,
             "email_fallback": data.email_fallback,
             "email_contents": {
                 locale.value: content.model_dump(mode="json")
