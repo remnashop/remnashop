@@ -5721,7 +5721,8 @@
         "previewHint": "The preview is approximate, a test send shows the exact look."
       },
       "media": {
-        "hint": "Photo, GIF, MP4 video, PDF or ZIP; a caption is up to 1024 characters",
+        "hint": "Photo, GIF, MP4 video, PDF or ZIP",
+        "hintWithCaption": "Photo, GIF, MP4 video, PDF or ZIP; a caption is up to 1024 characters",
         "saveFirst": "Media can be attached after the first save",
         "upload": "Upload",
         "replace": "Replace",

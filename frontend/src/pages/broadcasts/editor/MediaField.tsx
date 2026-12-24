@@ -60,7 +60,9 @@ export function MediaField({ broadcast, fileName, captionLimited, canSet, canDel
         {input}
         <FileUp className="size-5 text-muted-foreground" />
         <span className="min-w-0 flex-1 text-xs text-muted-foreground">
-          {t(broadcast ? "broadcasts.editor.media.hint" : "broadcasts.editor.media.saveFirst")}
+          {!broadcast
+            ? t("broadcasts.editor.media.saveFirst")
+            : t(captionLimited ? "broadcasts.editor.media.hintWithCaption" : "broadcasts.editor.media.hint")}
         </span>
         <Button
           variant="glass"

@@ -85,12 +85,14 @@ export function ContentEditor({
       />
 
       <div className="flex flex-col items-start gap-2">
-        <PillTabs
-          items={TEXT_FORMATS.map((format) => ({ key: format, label: t(`broadcasts.editor.format.option.${format}`) }))}
-          activeKey={form.text_format}
-          onSelect={(text_format) => onChange({ ...form, text_format })}
-          disabled={disabled}
-        />
+        <div className="w-fit max-w-full">
+          <PillTabs
+            items={TEXT_FORMATS.map((format) => ({ key: format, label: t(`broadcasts.editor.format.option.${format}`) }))}
+            activeKey={form.text_format}
+            onSelect={(text_format) => onChange({ ...form, text_format })}
+            disabled={disabled}
+          />
+        </div>
         <p className="text-xs text-muted-foreground">
           {t(`broadcasts.editor.format.hint.${form.text_format}`)}
           {form.text_format !== initialFormat && text.trim() && ` ${t("broadcasts.editor.format.switchHint")}`}
