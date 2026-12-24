@@ -17,12 +17,14 @@ interface MediaFieldProps {
   broadcast: Broadcast | null;
   /** the file picked in this session; the API keeps no file name */
   fileName: string | null;
+  /** the text goes as a caption, with Telegram's shorter limit */
+  captionLimited: boolean;
   canSet: boolean;
   canDelete: boolean;
   onChanged: (broadcast: Broadcast, fileName: string | null) => void;
 }
 
-export function MediaField({ broadcast, fileName, canSet, canDelete, onChanged }: MediaFieldProps) {
+export function MediaField({ broadcast, fileName, captionLimited, canSet, canDelete, onChanged }: MediaFieldProps) {
   const { t, i18n } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   const [isBusy, setIsBusy] = useState(false);
@@ -88,7 +90,7 @@ export function MediaField({ broadcast, fileName, canSet, canDelete, onChanged }
           ]
             .filter(Boolean)
             .join(" · ")}{" "}
-          {t("broadcasts.editor.media.captionLimit")}
+          {captionLimited && t("broadcasts.editor.media.captionLimit")}
         </span>
       </div>
       <Button

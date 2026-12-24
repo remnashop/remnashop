@@ -4043,6 +4043,10 @@
             ],
             "title": "Promocode Id"
           },
+          "text_format": {
+            "$ref": "#/components/schemas/BroadcastTextFormat",
+            "default": "HTML"
+          },
           "title": {
             "anyOf": [
               {
@@ -4269,6 +4273,9 @@
           "status": {
             "$ref": "#/components/schemas/BroadcastStatus"
           },
+          "text_format": {
+            "$ref": "#/components/schemas/BroadcastTextFormat"
+          },
           "title": {
             "anyOf": [
               {
@@ -4304,6 +4311,7 @@
           "category",
           "audience",
           "default_locale",
+          "text_format",
           "contents",
           "buttons",
           "promocode_id",
@@ -4412,6 +4420,14 @@
         ],
         "title": "BroadcastSummaryResponse",
         "type": "object"
+      },
+      "BroadcastTextFormat": {
+        "enum": [
+          "HTML",
+          "MARKDOWN"
+        ],
+        "title": "BroadcastTextFormat",
+        "type": "string"
       },
       "BulkJobStatus": {
         "enum": [

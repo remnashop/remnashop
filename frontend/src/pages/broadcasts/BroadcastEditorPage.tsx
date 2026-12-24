@@ -370,6 +370,7 @@ function BroadcastEditor({ initial, botLocales, defaultLocale }: BroadcastEditor
                   <MediaField
                     broadcast={broadcast}
                     fileName={mediaName}
+                    captionLimited={form.text_format === "HTML"}
                     canSet={can("BROADCASTS_MEDIA_SET")}
                     canDelete={can("BROADCASTS_MEDIA_DELETE")}
                     onChanged={(updated, name) => {

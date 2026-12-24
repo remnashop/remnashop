@@ -1297,6 +1297,8 @@ export interface components {
             post_to_channel?: boolean;
             /** Promocode Id */
             promocode_id?: number | null;
+            /** @default HTML */
+            text_format?: components["schemas"]["BroadcastTextFormat"];
             /** Title */
             title?: string | null;
         };
@@ -1356,6 +1358,7 @@ export interface components {
             /** Started At */
             started_at: string | null;
             status: components["schemas"]["BroadcastStatus"];
+            text_format: components["schemas"]["BroadcastTextFormat"];
             /** Title */
             title: string | null;
             /** Total Count */
@@ -1392,6 +1395,11 @@ export interface components {
             /** Reachable Customers */
             reachable_customers: number;
         };
+        /**
+         * BroadcastTextFormat
+         * @enum {string}
+         */
+        BroadcastTextFormat: "HTML" | "MARKDOWN";
         /**
          * BulkJobStatus
          * @enum {string}
