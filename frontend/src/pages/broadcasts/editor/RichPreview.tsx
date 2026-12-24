@@ -5,10 +5,10 @@ import remarkGfm from "remark-gfm";
 import { PREMIUM_EMOJI_RE } from "@entities/dialogs/api";
 
 const VARIABLE_RE = /\{\s*\$([a-z_]+)\s*\}/g;
-const CODE_RE = /(```[\s\S]*?```|`[^`\n]*`)/;
+const CODE_RE = /(```[\s\S]*?```|~~~[\s\S]*?~~~|``[^\n]*?``|`[^`\n]*`)/;
 const PUNCTUATION_RE = /[!-/:-@[-`{-~]/g;
 
-// mirrors the backend: a value is escaped everywhere but in code, where entities stay visible
+// mirrors the backend: a value is escaped but in code, where entities stay visible; the shop's link never is
 function withSamples(text: string, values: Record<string, string>): string {
   return text
     .replace(PREMIUM_EMOJI_RE, "$1")
@@ -16,8 +16,8 @@ function withSamples(text: string, values: Record<string, string>): string {
     .map((part, index) =>
       part.replace(VARIABLE_RE, (token, name: string) => {
         if (!Object.hasOwn(values, name)) return token;
-        const isCode = index % 2 === 1;
-        return isCode ? values[name] : values[name].replace(PUNCTUATION_RE, (char) => `&#${char.charCodeAt(0)};`);
+        const isRaw = index % 2 === 1 || name === "referral_link";
+        return isRaw ? values[name] : values[name].replace(PUNCTUATION_RE, (char) => `&#${char.charCodeAt(0)};`);
       }),
     )
     .join("");

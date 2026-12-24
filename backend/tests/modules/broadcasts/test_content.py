@@ -1,3 +1,5 @@
+import pytest
+
 from app.modules.broadcasts.content import render_markdown, render_text, used_variables
 
 
@@ -70,3 +72,24 @@ def test_markdown_unknown_value_becomes_dash() -> None:
 
 def test_markdown_long_value_is_cut_before_escaping() -> None:
     assert render_markdown("{ $name }", {"name": "_" * 200}) == "&#95;" * 63 + "…"
+
+
+@pytest.mark.parametrize("text", ["| `{ $name }` | K |", "\\`{ $name }\\`", "<p>`{ $name }`</p>"])
+def test_markdown_name_in_code_cannot_bring_markup(text: str) -> None:
+    # a table splits its cells before code is looked for, so "code" may turn out to be plain text
+    out = render_markdown(text, {"name": 'a | [x](http://evil.io) <a href="http://evil.io">'})
+    assert 'a  x(http://evil.io) a href="http://evil.io"' in out
+
+
+@pytest.mark.parametrize("text", ["``{ $promocode }``", "~~~\n{ $promocode }\n~~~"])
+def test_markdown_value_in_other_code_forms_is_raw(text: str) -> None:
+    assert render_markdown(text, {"promocode": "A_B-1"}) == text.replace("{ $promocode }", "A_B-1")
+
+
+@pytest.mark.parametrize(
+    "text", ["{ $referral_link }", '[a]({ $referral_link } "t")', "[a](<{ $referral_link }>)"]
+)
+def test_markdown_shop_link_is_raw_everywhere(text: str) -> None:
+    link = "https://t.me/my_bot?start=ref_a_b"
+    out = render_markdown(text, {"referral_link": link})
+    assert out == text.replace("{ $referral_link }", link)

@@ -44,9 +44,13 @@ _CUT_MARK: Final[str] = "…"
 _MARKDOWN_ESCAPES: Final[dict[int, str]] = str.maketrans(
     {char: f"&#{ord(char)};" for char in string.punctuation}
 )
+# what looks like code may be parsed as text (in a table cell, after a backslash), so a raw
+# value there can't hold what a link, an image or a tag is made of
+_MARKDOWN_CODE_STRIPPED: Final[dict[int, None]] = dict.fromkeys(map(ord, "`|[]<>"))
 # where Telegram doesn't decode entities: code, then a link's address
 _MARKDOWN_RAW_RE: Final[re.Pattern[str]] = re.compile(
-    r"(?P<code>```.*?```|`[^`\n]*`)|\]\((?:[^()\s{]|\{\s*\$[a-z_]+\s*\}|\{(?!\s*\$))*\)", re.DOTALL
+    r"(?P<code>```.*?```|~~~.*?~~~|``[^\n]*?``|`[^`\n]*`)|\]\((?:[^()\s{]|\{\s*\$[a-z_]+\s*\}|\{(?!\s*\$))*\)",
+    re.DOTALL,
 )
 
 
@@ -75,25 +79,27 @@ def render_text(text: str, values: Mapping[str, str]) -> str:
     )
 
 
-def _markdown_text(_: str, value: str) -> str:
+def _markdown_text(value: str) -> str:
     return value.translate(_MARKDOWN_ESCAPES)
 
 
-def _markdown_code(_: str, value: str) -> str:
-    return value.replace("`", "")
+def _markdown_code(value: str) -> str:
+    return value.translate(_MARKDOWN_CODE_STRIPPED)
 
 
-def _markdown_address(name: str, value: str) -> str:
-    return value if name in URL_VARIABLES else quote(value, safe="")
+def _markdown_address(value: str) -> str:
+    return quote(value, safe="")
 
 
 def render_markdown(text: str, values: Mapping[str, str]) -> str:
-    def fill(part: str, escape: Callable[[str, str], str]) -> str:
+    def fill(part: str, escape: Callable[[str], str]) -> str:
         def value(match: re.Match[str]) -> str:
             name = match.group(1)
             # one line: a line break in a name would start a heading or a list
             line = " ".join((values.get(name) or "").split())
-            return escape(name, _fit(name, line or EMPTY_VALUE))
+            fitted = _fit(name, line or EMPTY_VALUE)
+            # the shop's own link: an entity or a quoted character would break it
+            return fitted if name in URL_VARIABLES else escape(fitted)
 
         return VARIABLE_RE.sub(value, part)
 
