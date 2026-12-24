@@ -25,6 +25,7 @@ from app.core.enums import (
     BroadcastMediaType,
     BroadcastRecipientStatus,
     BroadcastStatus,
+    BroadcastTextFormat,
     Locale,
     PromocodeRewardType,
 )
@@ -647,6 +648,31 @@ async def test_deliver_uploads_media_once(
     assert await _statuses(session, broadcast.id) == [BroadcastRecipientStatus.SENT] * 3
     after = await broadcast_repository.get_by_id(broadcast.id)
     assert after.media_file_id == "F"
+
+
+async def test_deliver_uploads_rich_media_once(
+    session: AsyncSession,
+    user_repository: UserRepository,
+    broadcast_repository: BroadcastRepository,
+    media_config: AppConfig,
+    make_deliver: Callable[[MockTelegram], DeliverBroadcastBatchUseCase],
+    with_token: None,
+) -> None:
+    ids = await _customers(session, user_repository, 9695, 2)
+    broadcast = await _sending(broadcast_repository, ids)
+    await set_broadcast(session, broadcast.id, text_format=BroadcastTextFormat.MARKDOWN)
+    await _photo(broadcast_repository, broadcast.id)
+    _store_jpeg(media_config.media_dir, broadcast.id)
+    block = {"type": "photo", "photo": [{"file_id": "F"}]}
+    result = message_result(1, rich_message={"blocks": [block]})
+    telegram = MockTelegram(lambda _: httpx.Response(200, json={"ok": True, "result": result}))
+
+    await make_deliver(telegram).system(broadcast.id)
+
+    assert [r.method for r in telegram.requests] == ["sendRichMessage"] * 2
+    sources = [r.params["rich_message"]["media"][0]["media"]["media"] for r in telegram.requests]
+    assert sources == ["attach://media_file", "F"]
+    assert await _statuses(session, broadcast.id) == [BroadcastRecipientStatus.SENT] * 2
 
 
 async def test_deliver_without_token_fails_broadcast(

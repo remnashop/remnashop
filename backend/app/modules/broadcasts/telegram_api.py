@@ -7,7 +7,7 @@ from typing import Any, Final, Optional
 
 from loguru import logger
 
-from app.core.enums import BroadcastMediaType, UpperStrEnum
+from app.core.enums import BroadcastMediaType, BroadcastTextFormat, UpperStrEnum
 from app.core.telegram_api import (
     BOT_API_ERRORS,
     BotApi,
@@ -26,6 +26,16 @@ _MEDIA_METHODS: Final[dict[BroadcastMediaType, tuple[str, str]]] = {
     BroadcastMediaType.ANIMATION: ("sendAnimation", "animation"),
     BroadcastMediaType.DOCUMENT: ("sendDocument", "document"),
 }
+_RICH_METHOD: Final[str] = "sendRichMessage"
+_RICH_MEDIA_ID: Final[str] = "media"
+_RICH_UPLOAD_FIELD: Final[str] = "media_file"
+# a GIF has no link kind of its own
+_RICH_LINKS: Final[dict[BroadcastMediaType, str]] = {
+    BroadcastMediaType.PHOTO: "photo",
+    BroadcastMediaType.VIDEO: "video",
+    BroadcastMediaType.ANIMATION: "video",
+    BroadcastMediaType.DOCUMENT: "document",
+}
 
 
 class SendOutcome(UpperStrEnum):
@@ -34,6 +44,13 @@ class SendOutcome(UpperStrEnum):
     FAILED = auto()
     RETRY = auto()
     UNAUTHORIZED = auto()
+
+
+@dataclass(frozen=True, kw_only=True)
+class RenderedMessage:
+    text: str
+    text_format: BroadcastTextFormat = BroadcastTextFormat.HTML
+    reply_markup: Optional[dict[str, Any]] = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -90,48 +107,84 @@ def _video_params(path: Path) -> dict[str, Any]:
     return {"width": meta.width, "height": meta.height, "duration": meta.duration}
 
 
+async def _send_html(
+    bot: BotApi, chat_id: int, message: RenderedMessage, media: Optional[OutgoingMedia]
+) -> SendResult:
+    if media is None:
+        sent = await bot.call(
+            "sendMessage",
+            chat_id=chat_id,
+            text=message.text,
+            parse_mode=_HTML,
+            reply_markup=message.reply_markup,
+            link_preview_options={"is_disabled": True},
+        )
+        return SendResult(outcome=SendOutcome.SENT, message_id=sent["message_id"])
+    method, field = _MEDIA_METHODS[media.media_type]
+    params: dict[str, Any] = {
+        "chat_id": chat_id,
+        "caption": message.text,
+        "parse_mode": _HTML,
+        "reply_markup": message.reply_markup,
+    }
+    if media.file_id is not None:
+        sent = await bot.call(method, **params, **{field: media.file_id})
+    else:
+        assert media.path is not None
+        if media.media_type is BroadcastMediaType.VIDEO:
+            params |= _video_params(media.path)
+        sent = await bot.upload(method, field, media.path, **params)
+    return SendResult(
+        outcome=SendOutcome.SENT,
+        message_id=sent["message_id"],
+        file_id=_media_file_id(sent, media.media_type),
+    )
+
+
+async def _send_rich(
+    bot: BotApi, chat_id: int, message: RenderedMessage, media: Optional[OutgoingMedia]
+) -> SendResult:
+    params: dict[str, Any] = {"chat_id": chat_id, "reply_markup": message.reply_markup}
+    if media is None:
+        sent = await bot.call(_RICH_METHOD, **params, rich_message={"markdown": message.text})
+        return SendResult(outcome=SendOutcome.SENT, message_id=sent["message_id"])
+    _, kind = _MEDIA_METHODS[media.media_type]
+    item: dict[str, Any] = {
+        "type": kind,
+        "media": media.file_id or f"attach://{_RICH_UPLOAD_FIELD}",
+    }
+    link = f"![](tg://{_RICH_LINKS[media.media_type]}?id={_RICH_MEDIA_ID})"
+    params["rich_message"] = {
+        "markdown": f"{link}\n\n{message.text}".rstrip(),
+        "media": [{"id": _RICH_MEDIA_ID, "media": item}],
+    }
+    if media.file_id is not None:
+        sent = await bot.call(_RICH_METHOD, **params)
+    else:
+        assert media.path is not None
+        if media.media_type is BroadcastMediaType.VIDEO:
+            item |= _video_params(media.path)
+        sent = await bot.upload(_RICH_METHOD, _RICH_UPLOAD_FIELD, media.path, **params)
+    # the media is the first block, under the same field as in an ordinary message
+    blocks = sent.get("rich_message", {}).get("blocks") or [{}]
+    return SendResult(
+        outcome=SendOutcome.SENT,
+        message_id=sent["message_id"],
+        file_id=_media_file_id(blocks[0], media.media_type),
+    )
+
+
 async def send_broadcast_message(
-    bot: BotApi,
-    chat_id: int,
-    text: str,
-    reply_markup: Optional[dict[str, Any]],
-    media: Optional[OutgoingMedia],
+    bot: BotApi, chat_id: int, message: RenderedMessage, media: Optional[OutgoingMedia]
 ) -> SendResult:
     if media is not None and media.file_id is None and not (media.path and media.path.is_file()):
         # the caller skips the post; inside the send it would read as a network failure
         raise FileNotFoundError(media.path)
+    send = _send_rich if message.text_format is BroadcastTextFormat.MARKDOWN else _send_html
     try:
-        if media is None:
-            message = await bot.call(
-                "sendMessage",
-                chat_id=chat_id,
-                text=text,
-                parse_mode=_HTML,
-                reply_markup=reply_markup,
-                link_preview_options={"is_disabled": True},
-            )
-            return SendResult(outcome=SendOutcome.SENT, message_id=message["message_id"])
-        method, field = _MEDIA_METHODS[media.media_type]
-        params: dict[str, Any] = {
-            "chat_id": chat_id,
-            "caption": text,
-            "parse_mode": _HTML,
-            "reply_markup": reply_markup,
-        }
-        if media.file_id is not None:
-            message = await bot.call(method, **params, **{field: media.file_id})
-        else:
-            assert media.path is not None
-            if media.media_type is BroadcastMediaType.VIDEO:
-                params |= _video_params(media.path)
-            message = await bot.upload(method, field, media.path, **params)
+        return await send(bot, chat_id, message, media)
     except BOT_API_ERRORS as error:
         return _failure(error)
-    return SendResult(
-        outcome=SendOutcome.SENT,
-        message_id=message["message_id"],
-        file_id=_media_file_id(message, media.media_type),
-    )
 
 
 async def get_bot_username(bot: BotApi) -> Optional[str]:

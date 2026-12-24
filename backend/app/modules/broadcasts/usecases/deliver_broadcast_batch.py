@@ -267,9 +267,7 @@ class DeliverBroadcastBatchUseCase(UseCase[int, None]):
         message = renderer.render(context, now)
         waited = 0.0
         while True:
-            result = await send_broadcast_message(
-                client, recipient.telegram_id, message.text, message.reply_markup, media
-            )
+            result = await send_broadcast_message(client, recipient.telegram_id, message, media)
             # a flood wait is not the recipient's fault: no attempt spent until the cap
             if result.outcome is not SendOutcome.RETRY or result.retry_after is None:
                 return result

@@ -1,4 +1,4 @@
-from app.modules.broadcasts.content import render_text, used_variables
+from app.modules.broadcasts.content import render_markdown, render_text, used_variables
 
 
 def test_used_variables_accepts_spacing_variants() -> None:
@@ -33,3 +33,40 @@ def test_a_long_value_is_cut_to_its_reserved_length() -> None:
 def test_a_link_is_never_cut() -> None:
     link = "https://cabinet.example/" + "x" * 300
     assert render_text("{ $referral_link }", {"referral_link": link}) == link
+
+
+def test_markdown_value_is_shown_literally() -> None:
+    out = render_markdown("Hi { $name }", {"name": "a*b_[x](u)<b>"})
+    assert out == "Hi a&#42;b&#95;&#91;x&#93;&#40;u&#41;&#60;b&#62;"
+
+
+def test_markdown_value_stays_on_one_line() -> None:
+    assert render_markdown("{ $name }", {"name": "a\n\n# b"}) == "a &#35; b"
+
+
+def test_markdown_value_in_code_is_raw() -> None:
+    values = {"promocode": "NEW_`YEAR"}
+    assert render_markdown("`{ $promocode }`", values) == "`NEW_YEAR`"
+    assert render_markdown("```\n{ $promocode }\n```", values) == "```\nNEW_YEAR\n```"
+
+
+def test_markdown_link_target_is_raw() -> None:
+    link = "https://t.me/my_bot?start=ref_a_b"
+    assert render_markdown("[go]({ $referral_link })", {"referral_link": link}) == f"[go]({link})"
+
+
+def test_markdown_other_value_in_a_link_target_is_quoted() -> None:
+    out = render_markdown("[go](https://e.com/{ $name })", {"name": "a) b"})
+    assert out == "[go](https://e.com/a%29%20b)"
+
+
+def test_markdown_premium_emoji() -> None:
+    assert render_markdown("[🔥](emoji:42)", {}) == "![🔥](tg://emoji?id=42)"
+
+
+def test_markdown_unknown_value_becomes_dash() -> None:
+    assert render_markdown("{ $plan }", {}) == "—"
+
+
+def test_markdown_long_value_is_cut_before_escaping() -> None:
+    assert render_markdown("{ $name }", {"name": "_" * 200}) == "&#95;" * 63 + "…"
