@@ -792,7 +792,6 @@ btn-requirements =
     .check-icon = ✅
 
 ntf-cabinet-login =
-    .link = Нажмите кнопку, чтобы войти в веб-кабинет. Ссылка одноразовая и действует 5 минут.
     .expired = ⚠️ Ссылка для входа устарела. Запросите новую в кабинете.
     .unavailable = ⚠️ Вход в кабинет через Telegram сейчас недоступен. Попробуйте позже или войдите другим способом.
     .confirm-title = 🔐 Запрос на вход
@@ -805,8 +804,6 @@ ntf-cabinet-login =
     .declined = ❌ Вход отменён
 
 btn-cabinet-login =
-    .open = Войти в кабинет
-    .open-icon = 🌐
     .confirm = Войти
     .confirm-icon = ✅
     .decline = Отмена
