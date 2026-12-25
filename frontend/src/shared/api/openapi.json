@@ -3202,30 +3202,6 @@
         "title": "BotSignInCheckResponse",
         "type": "object"
       },
-      "BotSignInRequest": {
-        "properties": {
-          "legal_locale": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Locale"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "token": {
-            "maxLength": 128,
-            "title": "Token",
-            "type": "string"
-          }
-        },
-        "required": [
-          "token"
-        ],
-        "title": "BotSignInRequest",
-        "type": "object"
-      },
       "BotStatusResponse": {
         "properties": {
           "error": {
@@ -9854,6 +9830,46 @@
         ],
         "title": "ImportSkipReason",
         "type": "string"
+      },
+      "InviteCodesRequest": {
+        "properties": {
+          "ad": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ad"
+          },
+          "first_touch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FirstTouchRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          }
+        },
+        "title": "InviteCodesRequest",
+        "type": "object"
       },
       "InvitedUserPageResponse": {
         "properties": {
@@ -20954,51 +20970,6 @@
           "cabinet"
         ],
         "title": "SystemMetadataResponse",
-        "type": "object"
-      },
-      "TelegramDeeplinkRequest": {
-        "properties": {
-          "ad": {
-            "anyOf": [
-              {
-                "maxLength": 64,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ad"
-          },
-          "confirm_in_bot": {
-            "default": false,
-            "title": "Confirm In Bot",
-            "type": "boolean"
-          },
-          "first_touch": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/FirstTouchRequest"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "ref": {
-            "anyOf": [
-              {
-                "maxLength": 64,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ref"
-          }
-        },
-        "title": "TelegramDeeplinkRequest",
         "type": "object"
       },
       "TelegramWebAppLoginRequest": {

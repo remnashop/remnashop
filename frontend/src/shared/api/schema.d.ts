@@ -1019,12 +1019,6 @@ export interface components {
         BotSignInCheckResponse: {
             session: components["schemas"]["CabinetAuthResponse"] | null;
         };
-        /** BotSignInRequest */
-        BotSignInRequest: {
-            legal_locale?: components["schemas"]["Locale"] | null;
-            /** Token */
-            token: string;
-        };
         /** BotStatusResponse */
         BotStatusResponse: {
             /** Error */
@@ -3005,6 +2999,14 @@ export interface components {
          * @enum {string}
          */
         ImportSkipReason: "EMPTY_TEXT" | "EMPTY_APP" | "NOT_HTTPS" | "UNSUPPORTED_TEMPLATE" | "FORBIDDEN_SCHEME" | "OVER_LIMIT";
+        /** InviteCodesRequest */
+        InviteCodesRequest: {
+            /** Ad */
+            ad?: string | null;
+            first_touch?: components["schemas"]["FirstTouchRequest"] | null;
+            /** Ref */
+            ref?: string | null;
+        };
         /** InvitedUserPageResponse */
         InvitedUserPageResponse: {
             /** Items */
@@ -6369,19 +6371,6 @@ export interface components {
             repository_url: string;
             /** Version */
             version: string;
-        };
-        /** TelegramDeeplinkRequest */
-        TelegramDeeplinkRequest: {
-            /** Ad */
-            ad?: string | null;
-            /**
-             * Confirm In Bot
-             * @default false
-             */
-            confirm_in_bot?: boolean;
-            first_touch?: components["schemas"]["FirstTouchRequest"] | null;
-            /** Ref */
-            ref?: string | null;
         };
         /** TelegramWebAppLoginRequest */
         TelegramWebAppLoginRequest: {
