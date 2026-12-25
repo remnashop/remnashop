@@ -2,7 +2,7 @@ import asyncio
 from collections.abc import Callable
 from datetime import timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import httpx
 import pytest
@@ -25,6 +25,7 @@ from app.core.enums import (
     BroadcastMediaType,
     BroadcastRecipientStatus,
     BroadcastStatus,
+    BroadcastTextFormat,
     Locale,
     PromocodeRewardType,
 )
@@ -647,6 +648,87 @@ async def test_deliver_uploads_media_once(
     assert await _statuses(session, broadcast.id) == [BroadcastRecipientStatus.SENT] * 3
     after = await broadcast_repository.get_by_id(broadcast.id)
     assert after.media_file_id == "F"
+
+
+async def test_deliver_uploads_rich_media_once(
+    session: AsyncSession,
+    user_repository: UserRepository,
+    broadcast_repository: BroadcastRepository,
+    media_config: AppConfig,
+    make_deliver: Callable[[MockTelegram], DeliverBroadcastBatchUseCase],
+    with_token: None,
+) -> None:
+    ids = await _customers(session, user_repository, 9695, 2)
+    broadcast = await _sending(broadcast_repository, ids)
+    await set_broadcast(session, broadcast.id, text_format=BroadcastTextFormat.MARKDOWN)
+    await _photo(broadcast_repository, broadcast.id)
+    _store_jpeg(media_config.media_dir, broadcast.id)
+    block = {"type": "photo", "photo": [{"file_id": "F"}]}
+    result = message_result(1, rich_message={"blocks": [block]})
+    telegram = MockTelegram(lambda _: httpx.Response(200, json={"ok": True, "result": result}))
+
+    await make_deliver(telegram).system(broadcast.id)
+
+    assert [r.method for r in telegram.requests] == ["sendRichMessage"] * 2
+    sources = [r.params["rich_message"]["media"][0]["media"]["media"] for r in telegram.requests]
+    assert sources == ["attach://media_file", "F"]
+    assert await _statuses(session, broadcast.id) == [BroadcastRecipientStatus.SENT] * 2
+
+
+_REFUSED_TEXT: Final[str] = "Bad Request: RICH_MESSAGE_PHOTO_NO_MEDIA_FOUND"
+
+
+@pytest.mark.parametrize("with_media", [False, True])
+async def test_deliver_stops_when_telegram_refuses_the_text(
+    session: AsyncSession,
+    user_repository: UserRepository,
+    broadcast_repository: BroadcastRepository,
+    media_config: AppConfig,
+    make_deliver: Callable[[MockTelegram], DeliverBroadcastBatchUseCase],
+    deliver_dispatch: RecordingDispatch,
+    publisher: RecordingPublisher,
+    with_token: None,
+    with_media: bool,
+) -> None:
+    ids = await _customers(session, user_repository, 9500, 60)
+    broadcast = await _sending(broadcast_repository, ids)
+    await set_broadcast(session, broadcast.id, text_format=BroadcastTextFormat.MARKDOWN)
+    if with_media:
+        await _photo(broadcast_repository, broadcast.id)
+        _store_jpeg(media_config.media_dir, broadcast.id)
+    telegram = MockTelegram(lambda _: _error(400, _REFUSED_TEXT))
+
+    await make_deliver(telegram).system(broadcast.id)
+
+    assert len(telegram.requests) < 60
+    after = await broadcast_repository.get_by_id(broadcast.id)
+    assert after.status is BroadcastStatus.FAILED
+    assert after.failed_count == 60
+    error = f"Telegram refuses the text: {_REFUSED_TEXT}"
+    assert _published(publisher) == [
+        _strip(BroadcastFailedEvent(broadcast_id=broadcast.id, error=error))
+    ]
+    assert deliver_dispatch.messages == []
+
+
+async def test_deliver_goes_on_when_only_some_texts_are_refused(
+    session: AsyncSession,
+    user_repository: UserRepository,
+    broadcast_repository: BroadcastRepository,
+    make_deliver: Callable[[MockTelegram], DeliverBroadcastBatchUseCase],
+    with_token: None,
+) -> None:
+    ids = await _customers(session, user_repository, 9500, 60)
+    broadcast = await _sending(broadcast_repository, ids)
+    telegram = MockTelegram(
+        lambda r: _error(400, _REFUSED_TEXT) if r.params["chat_id"] % 2 else ok_response(r)
+    )
+
+    await make_deliver(telegram).system(broadcast.id)
+
+    assert len(telegram.requests) == 60
+    after = await broadcast_repository.get_by_id(broadcast.id)
+    assert after.status is BroadcastStatus.SENDING
 
 
 async def test_deliver_without_token_fails_broadcast(

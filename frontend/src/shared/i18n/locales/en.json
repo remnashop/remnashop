@@ -5708,8 +5708,21 @@
       "addLocale": "Add language",
       "fallbackHint": "Other languages get the default one",
       "withMedia": "with media",
+      "format": {
+        "option": {
+          "HTML": "Regular",
+          "MARKDOWN": "Rich"
+        },
+        "hint": {
+          "HTML": "Up to 4096 characters, 1024 with media.",
+          "MARKDOWN": "Markdown: headings, lists, tables, up to 32,768 characters. Leave a blank line to start a new paragraph."
+        },
+        "switchHint": "Switching the format doesn’t convert the markup, check the text.",
+        "previewHint": "The preview is approximate, a test send shows the exact look."
+      },
       "media": {
-        "hint": "Photo, GIF, MP4 video, PDF or ZIP; a caption is up to 1024 characters",
+        "hint": "Photo, GIF, MP4 video, PDF or ZIP",
+        "hintWithCaption": "Photo, GIF, MP4 video, PDF or ZIP; a caption is up to 1024 characters",
         "saveFirst": "Media can be attached after the first save",
         "upload": "Upload",
         "replace": "Replace",

@@ -293,6 +293,12 @@ class BroadcastDelivery(UpperStrEnum):
     ALL = auto()
 
 
+class BroadcastTextFormat(UpperStrEnum):
+    HTML = auto()
+    # sent as a rich message
+    MARKDOWN = auto()
+
+
 class BroadcastChannel(UpperStrEnum):
     TELEGRAM = auto()
     EMAIL = auto()

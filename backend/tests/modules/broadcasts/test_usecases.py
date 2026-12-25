@@ -21,6 +21,7 @@ from app.core.enums import (
     BroadcastMediaType,
     BroadcastRecipientStatus,
     BroadcastStatus,
+    BroadcastTextFormat,
     Locale,
     PromocodeRewardType,
     Role,
@@ -258,6 +259,20 @@ async def test_media_rejects_text_over_caption_limit(
     with pytest.raises(ValidationError) as error:
         await media_use_case(admin, _photo(long_text.id))
     assert error.value.code is ErrorCode.BROADCAST_TEXT_TOO_LONG
+
+
+async def test_media_goes_with_a_long_markdown_text(
+    media_use_case: SetBroadcastMediaUseCase,
+    broadcast_repository: BroadcastRepository,
+    admin: UserDto,
+) -> None:
+    long_text = await _make(
+        broadcast_repository,
+        text_format=BroadcastTextFormat.MARKDOWN,
+        contents={Locale.EN: BroadcastContentDto(text="a" * 5000)},
+    )
+    updated = await media_use_case(admin, _photo(long_text.id))
+    assert updated.media_type is BroadcastMediaType.PHOTO
 
 
 async def test_media_rejects_oversized_photo(
