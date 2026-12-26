@@ -433,6 +433,11 @@ class ReCryptoSettings(GatewaySettings):
     callback_secret: SecretStr
 
 
+class CripaySettings(GatewaySettings):
+    api_key: SecretStr
+    webhook_secret: SecretStr
+
+
 GATEWAY_SETTINGS: Final[dict[PaymentGatewayType, type[GatewaySettings]]] = {
     PaymentGatewayType.TELEGRAM_STARS: TelegramStarsSettings,
     PaymentGatewayType.YOOKASSA: YooKassaSettings,
@@ -460,4 +465,5 @@ GATEWAY_SETTINGS: Final[dict[PaymentGatewayType, type[GatewaySettings]]] = {
     PaymentGatewayType.CISPAY: CisPaySettings,
     PaymentGatewayType.PAY_2328: Pay2328Settings,
     PaymentGatewayType.RECRYPTO: ReCryptoSettings,
+    PaymentGatewayType.CRIPAY: CripaySettings,
 }

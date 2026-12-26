@@ -13090,7 +13090,8 @@
           "PAYPEAR",
           "CISPAY",
           "PAY_2328",
-          "RECRYPTO"
+          "RECRYPTO",
+          "CRIPAY"
         ],
         "title": "PaymentGatewayType",
         "type": "string"

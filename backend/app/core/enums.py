@@ -35,6 +35,7 @@ class PaymentGatewayType(UpperStrEnum):
     CISPAY = auto()
     PAY_2328 = auto()
     RECRYPTO = auto()
+    CRIPAY = auto()
 
 
 class PaymentOutcome(UpperStrEnum):
