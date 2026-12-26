@@ -12384,6 +12384,10 @@
       },
       "OwnTransactionResponse": {
         "properties": {
+          "awaiting_fulfillment": {
+            "title": "Awaiting Fulfillment",
+            "type": "boolean"
+          },
           "base_price": {
             "title": "Base Price",
             "type": "string"
@@ -12421,6 +12425,17 @@
           "final_price": {
             "title": "Final Price",
             "type": "string"
+          },
+          "fulfilled_subscription_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fulfilled Subscription Id"
           },
           "gateway_type": {
             "anyOf": [
@@ -12517,7 +12532,9 @@
           "duration_days",
           "created_at",
           "plan_id",
-          "target_subscription_id"
+          "target_subscription_id",
+          "awaiting_fulfillment",
+          "fulfilled_subscription_id"
         ],
         "title": "OwnTransactionResponse",
         "type": "object"
