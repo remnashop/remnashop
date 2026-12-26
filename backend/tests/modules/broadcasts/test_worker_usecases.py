@@ -450,7 +450,7 @@ async def test_deliver_marks_outcomes_and_completes(
     publisher: RecordingPublisher,
     with_token: None,
 ) -> None:
-    ids = await _customers(session, user_repository, 9650, 3)
+    ids = await _customers(session, user_repository, 9650, 4)
     broadcast = await _sending(broadcast_repository, ids)
     telegram = MockTelegram(
         _by_chat(
@@ -458,6 +458,7 @@ async def test_deliver_marks_outcomes_and_completes(
                 9650: httpx.Response(200, json={"ok": True, "result": message_result(7)}),
                 9651: _error(403, "Forbidden: bot was blocked by the user"),
                 9652: _error(400, "Bad Request: chat not found"),
+                9653: _error(400, "Bad Request: message is too long"),
             }
         )
     )
@@ -470,20 +471,23 @@ async def test_deliver_marks_outcomes_and_completes(
     assert await _statuses(session, broadcast.id) == [
         BroadcastRecipientStatus.SENT,
         BroadcastRecipientStatus.BLOCKED,
+        BroadcastRecipientStatus.BLOCKED,
         BroadcastRecipientStatus.FAILED,
     ]
     assert (await _recipients(session, broadcast.id))[0].telegram_message_id == 7
     after = await broadcast_repository.get_by_id(broadcast.id)
     assert after.status is BroadcastStatus.COMPLETED
     assert after.completed_at is not None
-    assert (after.sent_count, after.blocked_count, after.failed_count) == (1, 1, 1)
+    assert (after.sent_count, after.blocked_count, after.failed_count) == (1, 2, 1)
     assert _published(publisher) == [
         _strip(BotBlockedByUserEvent(user_id=ids[1])),
-        _strip(BroadcastCompletedEvent(broadcast_id=broadcast.id, sent=1, failed=1, blocked=1)),
+        _strip(BotBlockedByUserEvent(user_id=ids[2])),
+        _strip(BroadcastCompletedEvent(broadcast_id=broadcast.id, sent=1, failed=1, blocked=2)),
     ]
-    assert len(telegram.requests) == 3
-    blocked = await user_repository.find_by_id(ids[1])
-    assert blocked is not None and blocked.is_bot_blocked is True
+    assert len(telegram.requests) == 4
+    for unreachable in ids[1:3]:
+        blocked = await user_repository.find_by_id(unreachable)
+        assert blocked is not None and blocked.is_bot_blocked is True
 
 
 async def test_deliver_records_a_group_in_one_transaction(

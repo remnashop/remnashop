@@ -43,7 +43,8 @@ def _reply(status: int, body: object) -> Any:
             {"ok": False, "description": "Forbidden: bot was blocked by the user"},
             SendOutcome.BLOCKED,
         ),
-        (400, {"ok": False, "description": "Bad Request: chat not found"}, SendOutcome.FAILED),
+        (400, {"ok": False, "description": "Bad Request: chat not found"}, SendOutcome.BLOCKED),
+        (400, {"ok": False, "description": "Bad Request: message is too long"}, SendOutcome.FAILED),
         (
             429,
             {"ok": False, "description": "Too Many Requests", "parameters": {"retry_after": 3}},

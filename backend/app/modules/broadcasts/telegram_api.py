@@ -14,6 +14,7 @@ from app.core.telegram_api import (
     BotApiRefusedError,
     bot_api_error_text,
     bot_client,
+    is_chat_unreachable,
 )
 from app.core.utils.mp4 import video_meta
 
@@ -91,7 +92,7 @@ def _failure(error: Exception) -> SendResult:
         return SendResult(outcome=SendOutcome.RETRY, error=text, retry_after=error.retry_after)
     if error.error_code == HTTPStatus.UNAUTHORIZED:
         return SendResult(outcome=SendOutcome.UNAUTHORIZED, error=text)
-    if error.error_code == HTTPStatus.FORBIDDEN:
+    if is_chat_unreachable(error):
         return SendResult(outcome=SendOutcome.BLOCKED, error=text)
     if error.error_code >= HTTPStatus.INTERNAL_SERVER_ERROR:
         return SendResult(outcome=SendOutcome.RETRY, error=text)

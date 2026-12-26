@@ -21834,6 +21834,17 @@
               }
             ]
           },
+          "device_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Device Limit"
+          },
           "duration_days": {
             "anyOf": [
               {
@@ -21844,6 +21855,28 @@
               }
             ],
             "title": "Duration Days"
+          },
+          "icon_emoji_fallback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Emoji Fallback"
+          },
+          "icon_emoji_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Icon Emoji Id"
           },
           "is_available": {
             "title": "Is Available",
@@ -21893,6 +21926,17 @@
             },
             "title": "Prices",
             "type": "array"
+          },
+          "traffic_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Traffic Limit"
           }
         },
         "required": [
@@ -21903,7 +21947,11 @@
           "is_free",
           "price",
           "currency",
-          "prices"
+          "prices",
+          "traffic_limit",
+          "device_limit",
+          "icon_emoji_id",
+          "icon_emoji_fallback"
         ],
         "title": "TrialResponse",
         "type": "object"

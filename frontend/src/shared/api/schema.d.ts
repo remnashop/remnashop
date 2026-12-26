@@ -6644,8 +6644,14 @@ export interface components {
         /** TrialResponse */
         TrialResponse: {
             currency: components["schemas"]["Currency"] | null;
+            /** Device Limit */
+            device_limit: number | null;
             /** Duration Days */
             duration_days: number | null;
+            /** Icon Emoji Fallback */
+            icon_emoji_fallback: string | null;
+            /** Icon Emoji Id */
+            icon_emoji_id: string | null;
             /** Is Available */
             is_available: boolean;
             /**
@@ -6661,6 +6667,8 @@ export interface components {
             price: string | null;
             /** Prices */
             prices: components["schemas"]["PublicPlanPriceResponse"][];
+            /** Traffic Limit */
+            traffic_limit: number | null;
         };
         /** TrialStatsResponse */
         TrialStatsResponse: {
