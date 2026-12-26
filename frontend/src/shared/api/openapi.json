@@ -1727,6 +1727,431 @@
         "title": "AnnouncementResponse",
         "type": "object"
       },
+      "AntifraudAccount": {
+        "properties": {
+          "free_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Days"
+          },
+          "payments": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/AntifraudPayment"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payments"
+          },
+          "trials": {
+            "title": "Trials",
+            "type": "integer"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "user_id",
+          "trials",
+          "free_days",
+          "payments"
+        ],
+        "title": "AntifraudAccount",
+        "type": "object"
+      },
+      "AntifraudAction": {
+        "enum": [
+          "OBSERVE",
+          "DISABLE_TRIAL",
+          "BLOCK_ACCOUNT"
+        ],
+        "title": "AntifraudAction",
+        "type": "string"
+      },
+      "AntifraudDecision": {
+        "enum": [
+          "CONFIRM",
+          "DISMISS",
+          "BLOCK_ONLY",
+          "DISABLE_TRIAL",
+          "BLOCK_ACCOUNT"
+        ],
+        "title": "AntifraudDecision",
+        "type": "string"
+      },
+      "AntifraudFailure": {
+        "enum": [
+          "TARGET_CHANGED",
+          "ACTION_FAILED",
+          "POLICY_CHANGED"
+        ],
+        "title": "AntifraudFailure",
+        "type": "string"
+      },
+      "AntifraudIncidentPageResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AntifraudIncidentResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "AntifraudIncidentPageResponse",
+        "type": "object"
+      },
+      "AntifraudIncidentResponse": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/AntifraudAccount"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AntifraudAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "automatic": {
+            "title": "Automatic",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AntifraudFailure"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fingerprint": {
+            "title": "Fingerprint",
+            "type": "string"
+          },
+          "first_seen_at": {
+            "format": "date-time",
+            "title": "First Seen At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "previous_seen_at": {
+            "format": "date-time",
+            "title": "Previous Seen At",
+            "type": "string"
+          },
+          "previous_subscription_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Subscription Id"
+          },
+          "previous_user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous User Id"
+          },
+          "review_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Note"
+          },
+          "reviewed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed At"
+          },
+          "reviewed_by_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AntifraudStatus"
+          },
+          "subscription_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subscription Id"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "subscription_id",
+          "previous_user_id",
+          "previous_subscription_id",
+          "fingerprint",
+          "first_seen_at",
+          "previous_seen_at",
+          "status",
+          "action",
+          "automatic",
+          "review_note",
+          "reviewed_by_id",
+          "reviewed_at",
+          "failure",
+          "created_at",
+          "accounts"
+        ],
+        "title": "AntifraudIncidentResponse",
+        "type": "object"
+      },
+      "AntifraudPayment": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "paid_at": {
+            "format": "date-time",
+            "title": "Paid At",
+            "type": "string"
+          },
+          "refunded": {
+            "title": "Refunded",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "paid_at",
+          "amount",
+          "currency",
+          "refunded"
+        ],
+        "title": "AntifraudPayment",
+        "type": "object"
+      },
+      "AntifraudScanResultResponse": {
+        "properties": {
+          "added": {
+            "default": 0,
+            "title": "Added",
+            "type": "integer"
+          },
+          "devices": {
+            "title": "Devices",
+            "type": "integer"
+          },
+          "failed": {
+            "title": "Failed",
+            "type": "boolean"
+          },
+          "groups": {
+            "default": 0,
+            "title": "Groups",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "incidents": {
+            "title": "Incidents",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "failed",
+          "devices",
+          "incidents",
+          "groups",
+          "added"
+        ],
+        "title": "AntifraudScanResultResponse",
+        "type": "object"
+      },
+      "AntifraudScanStatusResponse": {
+        "properties": {
+          "last": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AntifraudScanResultResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "running_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Running Id"
+          }
+        },
+        "required": [
+          "running_id",
+          "last"
+        ],
+        "title": "AntifraudScanStatusResponse",
+        "type": "object"
+      },
+      "AntifraudSettingsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/AntifraudAction"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "notify_customer": {
+            "default": true,
+            "title": "Notify Customer",
+            "type": "boolean"
+          },
+          "window_days": {
+            "default": 30,
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "action"
+        ],
+        "title": "AntifraudSettingsRequest",
+        "type": "object"
+      },
+      "AntifraudSettingsResponse": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/AntifraudAction"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "notify_customer": {
+            "default": true,
+            "title": "Notify Customer",
+            "type": "boolean"
+          },
+          "window_days": {
+            "default": 30,
+            "title": "Window Days",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "notify_customer",
+          "action",
+          "window_days"
+        ],
+        "title": "AntifraudSettingsResponse",
+        "type": "object"
+      },
+      "AntifraudStatus": {
+        "enum": [
+          "HISTORICAL",
+          "OPEN",
+          "PENDING",
+          "CONFIRMED",
+          "DISMISSED"
+        ],
+        "title": "AntifraudStatus",
+        "type": "string"
+      },
       "ApiTokenListResponse": {
         "properties": {
           "items": {
@@ -2843,10 +3268,19 @@
         "properties": {
           "subscription_action": {
             "$ref": "#/components/schemas/BlacklistSubscriptionAction"
+          },
+          "trial_device_action": {
+            "$ref": "#/components/schemas/TrialDeviceAction"
+          },
+          "trial_device_block_enabled": {
+            "title": "Trial Device Block Enabled",
+            "type": "boolean"
           }
         },
         "required": [
-          "subscription_action"
+          "subscription_action",
+          "trial_device_block_enabled",
+          "trial_device_action"
         ],
         "title": "BlacklistSettingsResponse",
         "type": "object"
@@ -2945,6 +3379,24 @@
         ],
         "title": "BlacklistSubscriptionAction",
         "type": "string"
+      },
+      "BlockTrialDeviceRequest": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/TrialDeviceAction"
+          },
+          "subscription_id": {
+            "exclusiveMinimum": 0.0,
+            "title": "Subscription Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "subscription_id",
+          "action"
+        ],
+        "title": "BlockTrialDeviceRequest",
+        "type": "object"
       },
       "BonusDaysBalanceResponse": {
         "properties": {
@@ -8399,6 +8851,8 @@
           "SUBSCRIPTION_HOLD_UNTIL_INVALID",
           "SUBSCRIPTION_LIMIT_REACHED",
           "SUBSCRIPTION_MISSING_IN_PANEL",
+          "ANTIFRAUD_INCIDENT_NOT_FOUND",
+          "ANTIFRAUD_INCIDENT_NOT_OPEN",
           "SUBSCRIPTION_NOT_FOUND",
           "SUBSCRIPTION_ROLLBACK_BLOCKED",
           "SUBSCRIPTION_STATUS_TRANSITION_INVALID",
@@ -13551,6 +14005,14 @@
           "BACKUPS_S3_OBJECTS_VIEW",
           "BACKUPS_S3_CONNECTION_TEST",
           "BACKUPS_RESTORE",
+          "ANTIFRAUD_VIEW",
+          "ANTIFRAUD_DETAIL_VIEW",
+          "ANTIFRAUD_REVIEW",
+          "ANTIFRAUD_ENFORCE",
+          "ANTIFRAUD_SETTINGS_VIEW",
+          "ANTIFRAUD_SETTINGS_MANAGE",
+          "ANTIFRAUD_SCAN_STATUS_VIEW",
+          "ANTIFRAUD_SCAN_START",
           "BLACKLIST_VIEW",
           "BLACKLIST_SOURCES_VIEW",
           "BLACKLIST_SOURCE_DETAIL_VIEW",
@@ -13561,6 +14023,10 @@
           "BLACKLIST_SOURCE_UPDATE",
           "BLACKLIST_SYNC",
           "BLACKLIST_MATCHES_VIEW",
+          "TRIAL_DEVICES_VIEW",
+          "TRIAL_DEVICES_SCAN",
+          "TRIAL_DEVICES_BLOCK",
+          "TRIAL_DEVICES_EXCEPTION",
           "BLACKLIST_SETTINGS_VIEW",
           "BLACKLIST_SETTINGS_UPDATE",
           "USERS_BLOCK",
@@ -18149,6 +18615,30 @@
         "title": "ReviewAccessResponse",
         "type": "object"
       },
+      "ReviewAntifraudIncidentRequest": {
+        "properties": {
+          "decision": {
+            "$ref": "#/components/schemas/AntifraudDecision"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "required": [
+          "decision"
+        ],
+        "title": "ReviewAntifraudIncidentRequest",
+        "type": "object"
+      },
       "ReviewSignInRequest": {
         "properties": {
           "legal_locale": {
@@ -21800,6 +22290,183 @@
         "title": "TrialDayBucketResponse",
         "type": "object"
       },
+      "TrialDeviceAction": {
+        "enum": [
+          "NONE",
+          "DISABLE",
+          "DELETE",
+          "PAUSE"
+        ],
+        "title": "TrialDeviceAction",
+        "type": "string"
+      },
+      "TrialDeviceExceptionRequest": {
+        "properties": {
+          "block_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block Id"
+          },
+          "exempt": {
+            "title": "Exempt",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "exempt"
+        ],
+        "title": "TrialDeviceExceptionRequest",
+        "type": "object"
+      },
+      "TrialDeviceExceptionResponse": {
+        "properties": {
+          "is_blocked": {
+            "title": "Is Blocked",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "is_blocked"
+        ],
+        "title": "TrialDeviceExceptionResponse",
+        "type": "object"
+      },
+      "TrialDeviceMatchResponse": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "trial_deleted": {
+            "title": "Trial Deleted",
+            "type": "boolean"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "trial_deleted",
+          "id",
+          "name",
+          "username"
+        ],
+        "title": "TrialDeviceMatchResponse",
+        "type": "object"
+      },
+      "TrialDevicePageResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TrialDeviceUserResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total"
+        ],
+        "title": "TrialDevicePageResponse",
+        "type": "object"
+      },
+      "TrialDeviceUserResponse": {
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "matches": {
+            "items": {
+              "$ref": "#/components/schemas/TrialDeviceMatchResponse"
+            },
+            "title": "Matches",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "telegram_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Telegram Id"
+          },
+          "trial_device_block_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trial Device Block Id"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "matches",
+          "id",
+          "name",
+          "username",
+          "email",
+          "telegram_id",
+          "trial_device_block_id"
+        ],
+        "title": "TrialDeviceUserResponse",
+        "type": "object"
+      },
       "TrialResponse": {
         "properties": {
           "currency": {
@@ -21884,6 +22551,34 @@
           "prices"
         ],
         "title": "TrialResponse",
+        "type": "object"
+      },
+      "TrialScanResponse": {
+        "properties": {
+          "added": {
+            "title": "Added",
+            "type": "integer"
+          },
+          "devices": {
+            "title": "Devices",
+            "type": "integer"
+          },
+          "groups": {
+            "title": "Groups",
+            "type": "integer"
+          },
+          "updated": {
+            "title": "Updated",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "devices",
+          "groups",
+          "added",
+          "updated"
+        ],
+        "title": "TrialScanResponse",
         "type": "object"
       },
       "TrialStatsResponse": {
@@ -22562,14 +23257,19 @@
         "type": "object"
       },
       "UpdateBlacklistSettingsRequest": {
+        "additionalProperties": false,
         "properties": {
           "subscription_action": {
-            "$ref": "#/components/schemas/BlacklistSubscriptionAction"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlacklistSubscriptionAction"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
-        "required": [
-          "subscription_action"
-        ],
         "title": "UpdateBlacklistSettingsRequest",
         "type": "object"
       },

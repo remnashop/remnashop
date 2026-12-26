@@ -13,6 +13,7 @@ from app.modules.subscriptions.usecases.apply_blacklist_subscription_action impo
 from app.modules.subscriptions.usecases.apply_channel_membership import (
     ApplyChannelMembershipUseCase,
 )
+from app.modules.subscriptions.usecases.block_trial_device import BlockTrialDeviceUseCase
 from app.modules.subscriptions.usecases.change_subscription_plan import (
     ChangeSubscriptionPlanUseCase,
 )
@@ -22,6 +23,7 @@ from app.modules.subscriptions.usecases.delete_subscription import DeleteSubscri
 from app.modules.subscriptions.usecases.delete_user_subscriptions import (
     DeleteUserSubscriptionsUseCase,
 )
+from app.modules.subscriptions.usecases.disable_antifraud_trial import DisableAntifraudTrialUseCase
 from app.modules.subscriptions.usecases.disable_expired_subscription import (
     DisableExpiredSubscriptionUseCase,
 )
@@ -102,6 +104,7 @@ from app.modules.subscriptions.usecases.revoke_blocked_trial import RevokeBlocke
 from app.modules.subscriptions.usecases.run_subscription_bulk_lane import (
     RunSubscriptionBulkLaneUseCase,
 )
+from app.modules.subscriptions.usecases.scan_trial_devices import ScanTrialDevicesUseCase
 from app.modules.subscriptions.usecases.set_subscription_enabled import (
     SetSubscriptionEnabledUseCase,
 )
@@ -132,11 +135,13 @@ __all__ = [
     "AdminReissueSubscriptionUseCase",
     "ApplyBlacklistSubscriptionActionUseCase",
     "ApplyChannelMembershipUseCase",
+    "BlockTrialDeviceUseCase",
     "ChangeSubscriptionPlanUseCase",
     "DeleteAllDevicesUseCase",
     "DeleteDeviceUseCase",
     "DeleteSubscriptionUseCase",
     "DeleteUserSubscriptionsUseCase",
+    "DisableAntifraudTrialUseCase",
     "DisableExpiredSubscriptionUseCase",
     "EndGraceUseCase",
     "EnterGraceUseCase",
@@ -179,6 +184,7 @@ __all__ = [
     "RestoreDuePanelConfigsUseCase",
     "RevokeBlockedTrialUseCase",
     "RunSubscriptionBulkLaneUseCase",
+    "ScanTrialDevicesUseCase",
     "SetSubscriptionEnabledUseCase",
     "StartPanelSyncFromUseCase",
     "StartPanelSyncToUseCase",

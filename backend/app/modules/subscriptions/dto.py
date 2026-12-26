@@ -21,6 +21,7 @@ from app.core.enums import (
     PurchaseChannel,
     PurchaseType,
     SubscriptionStatus,
+    TrialDeviceAction,
     UpperStrEnum,
 )
 from app.core.utils.time import datetime_now
@@ -211,6 +212,8 @@ class HoldReason(UpperStrEnum):
 
 class SwitchOffDto(BaseDto):
     """An active reason a subscription is switched off."""
+
+    trial_only: bool = False
 
     subscription_id: int
     source: SwitchOffSource
@@ -839,8 +842,20 @@ class AdminDeleteDeviceDto:
 
 
 @dataclass(frozen=True, kw_only=True)
+class BlockTrialDeviceDto:
+    historical: bool = False
+    user_id: int
+    subscription_id: int
+    action: TrialDeviceAction
+    client_ip: str
+
+
+@dataclass(frozen=True, kw_only=True)
 class ApplyBlacklistSubscriptionActionDto:
     user_ids: list[int]
+    trial_subscription_id: Optional[int] = None
+    manual_action: Optional[TrialDeviceAction] = None
+    expected_action: Optional[TrialDeviceAction] = None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -851,6 +866,8 @@ class SetSubscriptionEnabledDto:
 
 @dataclass(frozen=True, kw_only=True)
 class PlaceSubscriptionHoldDto:
+    # Internal scope for trial review. Never accepted from the public hold endpoint.
+    trial_review_owner: Optional[int] = None
     subscription_id: int
     until: Optional[datetime]
     reason: HoldReason
@@ -934,3 +951,11 @@ class ChannelMembershipAction(UpperStrEnum):
 class ChannelMembershipResultDto:
     user: UserDto
     action: ChannelMembershipAction
+
+
+@dataclass(frozen=True, kw_only=True)
+class TrialScanDto:
+    devices: int
+    groups: int
+    added: int
+    updated: int

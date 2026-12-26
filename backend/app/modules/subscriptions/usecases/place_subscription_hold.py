@@ -7,14 +7,14 @@ from remnapy import RemnawaveSDK
 
 from app.core.actor import Actor, actor_user_id
 from app.core.db.uow import UnitOfWork
-from app.core.enums import SubscriptionStatus
+from app.core.enums import Role, SubscriptionStatus
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import ValidationError
 from app.core.ports import EventPublisher
 from app.core.security.permissions import Permission
 from app.core.usecase import UseCase
 from app.core.utils.time import datetime_now
-from app.modules.subscriptions.dto import PlaceSubscriptionHoldDto, SubscriptionDto
+from app.modules.subscriptions.dto import HoldReason, PlaceSubscriptionHoldDto, SubscriptionDto
 from app.modules.subscriptions.eligibility import (
     get_manageable_subscription,
     lock_live_subscription,
@@ -51,6 +51,21 @@ class PlaceSubscriptionHoldUseCase(UseCase[PlaceSubscriptionHoldDto, Subscriptio
         self._event_publisher = event_publisher
         self._uow = uow
 
+    async def pause_trial_for_review(
+        self, actor: Actor, user_id: int, trial_id: int
+    ) -> SubscriptionDto:
+        return await self(
+            actor,
+            PlaceSubscriptionHoldDto(
+                subscription_id=trial_id,
+                until=None,
+                reason=HoldReason.OTHER,
+                comment="HWID review",
+                notify_customer=False,
+                trial_review_owner=user_id,
+            ),
+        )
+
     async def _execute(self, actor: Actor, data: PlaceSubscriptionHoldDto) -> SubscriptionDto:
         now = datetime_now()
         if data.until is not None and not now < data.until <= now + _MAX_HOLD:
@@ -67,6 +82,25 @@ class PlaceSubscriptionHoldUseCase(UseCase[PlaceSubscriptionHoldDto, Subscriptio
                 self._subscription_repository, data.subscription_id
             )
             owner = await subscription_owner(self._user_repository, subscription)
+            if data.trial_review_owner is not None:
+                # Delayed work must not overwrite an existing hold or follow a paid upgrade.
+                if (
+                    owner.id != data.trial_review_owner
+                    or owner.role is not Role.USER
+                    or owner.is_review_account
+                    or owner.is_blocked
+                    or owner.trial_device_exempt
+                    or owner.trial_device_block_id != subscription.id
+                    or not subscription.is_trial
+                    or subscription.expire_at <= now
+                    or subscription.status is not SubscriptionStatus.ACTIVE
+                    or subscription.switch_offs
+                    or len(await self._subscription_repository.get_live_by_user(owner.id)) != 1
+                    or await self._subscription_repository.trial_protected(
+                        owner.id, subscription.id
+                    )
+                ):
+                    return subscription
             updated = await self._switch_offs.claim(
                 subscription.id,
                 SwitchOffSource.ADMIN,
@@ -75,6 +109,7 @@ class PlaceSubscriptionHoldUseCase(UseCase[PlaceSubscriptionHoldDto, Subscriptio
                 comment=data.comment,
                 notify_customer=data.notify_customer,
                 return_days=data.return_days,
+                trial_only=data.trial_review_owner is not None,
                 actor_id=actor_user_id(actor),
             )
             # new terms of a pause already in place stay even if the panel call below

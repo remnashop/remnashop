@@ -205,6 +205,37 @@ class AdminListResponse(ResponseModel):
     customer_sign_in_ids: list[int]
 
 
+class TrialDeviceMatchResponse(ResponseModel):
+    trial_deleted: bool
+    id: int
+    name: str
+    username: Optional[str]
+
+
+class TrialDeviceUserResponse(ResponseModel):
+    matches: list[TrialDeviceMatchResponse]
+    id: int
+    name: str
+    username: Optional[str]
+    email: Optional[str]
+    telegram_id: Optional[int]
+    trial_device_block_id: Optional[int]
+
+
+class TrialDevicePageResponse(ResponseModel):
+    items: list[TrialDeviceUserResponse]
+    total: int
+
+
+class TrialDeviceExceptionRequest(BaseModel):
+    exempt: bool
+    block_id: Optional[int] = None
+
+
+class TrialDeviceExceptionResponse(ResponseModel):
+    is_blocked: bool
+
+
 class UserBulkFilterRequest(BaseModel):
     # a misspelled field must not turn into an empty filter or a run without dry_run
     model_config = ConfigDict(extra="forbid")

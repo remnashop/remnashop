@@ -23,6 +23,7 @@ from app.core.enums import (
     PlanType,
     Role,
     SubscriptionStatus,
+    TrialDeviceAction,
 )
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import (
@@ -94,6 +95,7 @@ from app.modules.subscriptions.usecases import (
     SetSubscriptionEnabledUseCase,
     UpdateSubscriptionUseCase,
 )
+from app.modules.subscriptions.usecases.place_subscription_hold import PlaceSubscriptionHoldUseCase
 from app.modules.users.dto import CreateUserDto, UserDto
 from app.modules.users.repository import UserRepository
 from tests.fakes.recurring import make_recurring_lifecycle
@@ -1584,6 +1586,16 @@ def _blacklist_action(
         event_publisher,
         _delete_all(subscription_repository, remnawave_sdk, event_publisher, uow),
         uow,
+        _trial_revocation(subscription_repository, remnawave_sdk, event_publisher, uow),
+        PlaceSubscriptionHoldUseCase(
+            subscription_repository,
+            UserRepository(session),
+            make_switch_offs(session, remnawave_sdk, uow),
+            remnawave_sdk,
+            SubscriptionLifecycleService(subscription_repository, CreditSegmentRepository(session)),
+            event_publisher,
+            uow,
+        ),
     )
 
 
@@ -2129,6 +2141,96 @@ async def test_trial_revocation_events_share_terminal_state(
     assert (await subscription_repository.get_by_id(trial.id)).status is SubscriptionStatus.DELETED
     assert trial.remnawave_user_id not in remnawave_store
     assert (await _event_types(session)).count("SubscriptionEditedEvent") == 1
+
+
+@pytest.mark.parametrize(
+    ("enabled", "action", "expected"),
+    [
+        (False, TrialDeviceAction.DELETE, SubscriptionStatus.ACTIVE),
+        (True, TrialDeviceAction.NONE, SubscriptionStatus.ACTIVE),
+        (True, TrialDeviceAction.DISABLE, SubscriptionStatus.DISABLED),
+        (True, TrialDeviceAction.DELETE, SubscriptionStatus.DELETED),
+        (True, TrialDeviceAction.PAUSE, SubscriptionStatus.DISABLED),
+    ],
+)
+async def test_trial_device_policy_is_independent_of_blacklist(
+    enabled: bool,
+    action: TrialDeviceAction,
+    expected: SubscriptionStatus,
+    session: AsyncSession,
+    grant_use_case: GrantSubscriptionUseCase,
+    user_repository: UserRepository,
+    plan_repository: PlanRepository,
+    subscription_repository: SubscriptionRepository,
+    remnawave_sdk: RemnawaveSDK,
+    event_publisher: EventPublisher,
+    uow: UnitOfWork,
+) -> None:
+    trial = await _channel_guarded_trial(
+        grant_use_case, user_repository, plan_repository, session, uow, 9957
+    )
+    await user_repository.set_blocked(
+        trial.user_id, action is not TrialDeviceAction.PAUSE, trial_device_block_id=trial.id
+    )
+    repo = BlacklistRepository(session)
+    assert not (await repo.get_settings()).trial_device_block_enabled
+    await repo.update_settings(UpdateBlacklistSettingsDto(trial_device_action=action))
+    await repo.update_settings(UpdateBlacklistSettingsDto(trial_device_block_enabled=enabled))
+    saved = await repo.update_settings(
+        UpdateBlacklistSettingsDto(subscription_action=BlacklistSubscriptionAction.DELETE)
+    )
+    assert saved.trial_device_block_enabled is enabled
+    assert saved.trial_device_action is action
+    use_case = _blacklist_action(subscription_repository, remnawave_sdk, event_publisher, uow)
+    await use_case.system(
+        ApplyBlacklistSubscriptionActionDto(
+            user_ids=[trial.user_id], trial_subscription_id=trial.id + 1
+        )
+    )
+    assert (await subscription_repository.get_by_id(trial.id)).status is SubscriptionStatus.ACTIVE
+    if enabled and action is TrialDeviceAction.DELETE:
+        # A stale automatic deletion must never execute, even with the same action.
+        await use_case.system(
+            ApplyBlacklistSubscriptionActionDto(
+                user_ids=[trial.user_id],
+                trial_subscription_id=trial.id,
+                expected_action=TrialDeviceAction.DELETE,
+            )
+        )
+        assert (
+            await subscription_repository.get_by_id(trial.id)
+        ).status is SubscriptionStatus.ACTIVE
+    for _ in range(2):
+        await use_case.system(
+            ApplyBlacklistSubscriptionActionDto(
+                user_ids=[trial.user_id],
+                trial_subscription_id=trial.id,
+                manual_action=action if enabled else None,
+            )
+        )
+        assert (await subscription_repository.get_by_id(trial.id)).status is expected
+
+    if enabled and action is TrialDeviceAction.DISABLE:
+        disabled = await subscription_repository.get_by_id(trial.id)
+        assert any(off.trial_only for off in disabled.switch_offs)
+    if action is TrialDeviceAction.PAUSE:
+        held = await subscription_repository.get_by_id(trial.id)
+        assert held.admin_hold is not None
+        assert held.admin_hold.until is None
+        customer = await user_repository.find_by_id(trial.user_id)
+        assert customer and not customer.is_blocked and customer.trial_device_block_id == trial.id
+
+    if not enabled:
+        await use_case.system(
+            ApplyBlacklistSubscriptionActionDto(
+                user_ids=[trial.user_id],
+                trial_subscription_id=trial.id,
+                manual_action=TrialDeviceAction.DISABLE,
+            )
+        )
+        assert (
+            await subscription_repository.get_by_id(trial.id)
+        ).status is SubscriptionStatus.DISABLED
 
 
 async def test_change_to_a_paid_plan_switches_on_a_trial_paused_for_a_channel_leave(

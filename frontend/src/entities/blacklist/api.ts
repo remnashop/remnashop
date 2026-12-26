@@ -9,6 +9,7 @@ export type BlacklistSource = ApiSchema<"BlacklistSourceResponse">;
 
 export type BlacklistSettings = ApiSchema<"BlacklistSettingsResponse">;
 
+export type TrialDeviceAction = ApiSchema<"TrialDeviceAction">;
 export type BlacklistSubscriptionAction = ApiSchema<"BlacklistSubscriptionAction">;
 
 export function getBlacklist(signal?: AbortSignal): Promise<Blacklist> {
@@ -20,11 +21,9 @@ export function getBlacklistSettings(signal?: AbortSignal): Promise<BlacklistSet
 }
 
 export function updateBlacklistSettings(
-  subscriptionAction: BlacklistSubscriptionAction,
+  patch: ApiSchema<"UpdateBlacklistSettingsRequest">,
 ): Promise<BlacklistSettings> {
-  return apiPatch<BlacklistSettings, ApiSchema<"UpdateBlacklistSettingsRequest">>("/blacklist/settings", {
-    subscription_action: subscriptionAction,
-  });
+  return apiPatch<BlacklistSettings, ApiSchema<"UpdateBlacklistSettingsRequest">>("/blacklist/settings", patch);
 }
 
 function entryPath(kind: BlacklistKind, value: string): string {
@@ -94,4 +93,32 @@ export function listBlacklistMatches(
 // Drops the matched users' manual entries too; source-list matches are re-blocked on the next reconcile.
 export function unblockBlacklistMatches(): Promise<ApiSchema<"UnblockBlacklistMatchesResponse">> {
   return apiPost<ApiSchema<"UnblockBlacklistMatchesResponse">, Record<string, never>>("/users/bulk/unblock-blacklist-matches", {});
+}
+
+
+export type TrialDeviceUser = ApiSchema<"TrialDeviceUserResponse">;
+
+export function listTrialDevices(exempt: boolean, pending: boolean, page: number, search: string, signal: AbortSignal) {
+  const params = new URLSearchParams({ exempt: String(exempt), pending: String(pending), page: String(page), page_size: "10", search });
+  return apiGet<ApiSchema<"TrialDevicePageResponse">>(`/users/trial-devices?${params}`, signal);
+}
+
+export function setTrialDeviceException(user: Pick<TrialDeviceUser, "id" | "trial_device_block_id">, exempt: boolean) {
+  return apiPost<ApiSchema<"TrialDeviceExceptionResponse">, ApiSchema<"TrialDeviceExceptionRequest">>(
+    `/users/${user.id}/actions/trial-device-exception`,
+    { exempt, block_id: user.trial_device_block_id },
+  );
+}
+
+
+export function blockTrialDevice(userId: number, subscriptionId: number, action: TrialDeviceAction) {
+  return apiPost<void, ApiSchema<"BlockTrialDeviceRequest">>(
+    `/users/${userId}/actions/block-trial-device`,
+    { subscription_id: subscriptionId, action },
+  );
+}
+
+
+export function scanTrialDevices() {
+  return apiPost<ApiSchema<"TrialScanResponse">, Record<string, never>>("/users/actions/scan-trial-devices", {});
 }

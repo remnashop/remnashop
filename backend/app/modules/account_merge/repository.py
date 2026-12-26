@@ -28,6 +28,7 @@ from app.core.db.models import (
     User,
     UserRegistration,
 )
+from app.core.db.models.antifraud_trial_device import AntifraudTrialDevice
 from app.core.enums import SubscriptionStatus
 from app.modules.account_merge.dto import (
     MergeConflictKey,
@@ -42,6 +43,7 @@ from app.modules.users import UserDto
 REASSIGNED_USER_FKS: Final[frozenset[tuple[str, str]]] = frozenset(
     {
         ("subscriptions", "user_id"),
+        ("antifraud_trial_devices", "owner_id"),
         ("transactions", "user_id"),
         ("promocode_activations", "user_id"),
         ("passkey_credentials", "user_id"),
@@ -67,6 +69,9 @@ REASSIGNED_USER_FKS: Final[frozenset[tuple[str, str]]] = frozenset(
 # history stays as it happened; sessions are revoked through SessionRevoker
 UNTOUCHED_USER_FKS: Final[frozenset[tuple[str, str]]] = frozenset(
     {
+        ("antifraud_incidents", "reviewed_by_id"),
+        ("antifraud_incidents", "user_id"),
+        ("antifraud_incidents", "previous_user_id"),
         ("event_log_entries", "actor_id"),
         ("event_log_entries", "target_id"),
         ("event_outbox", "actor_id"),
@@ -201,6 +206,7 @@ class AccountMergeRepository:
         )
         await self._keep_earliest(AdLinkAttribution.user_id, AdLinkAttribution.created_at, s, t)
         await self._keep_earliest(UserRegistration.user_id, UserRegistration.created_at, s, t)
+        await self._move_owner(AntifraudTrialDevice.owner_id, s, t)
         await self._move_oauth(s, t, sides)
         await self._move_referrals(s, t, sides)
         await self._replace_in_promocode_allowlists(s, t)

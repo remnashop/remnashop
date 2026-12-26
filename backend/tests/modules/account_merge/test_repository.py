@@ -22,6 +22,7 @@ from app.core.db.models import (
     Referral,
     Transaction,
 )
+from app.core.db.models.antifraud_trial_device import AntifraudTrialDevice
 from app.core.enums import (
     BroadcastCategory,
     BroadcastChannel,
@@ -62,6 +63,39 @@ def test_every_user_fk_is_classified() -> None:
     }
 
     assert fks == REASSIGNED_USER_FKS | UNTOUCHED_USER_FKS
+
+
+async def test_reassign_keeps_first_trial_per_device(
+    session: AsyncSession, user_repository: UserRepository, merge_repository
+) -> None:
+    source = await user_repository.create(CreateUserDto(name="s"))
+    target = await user_repository.create(CreateUserDto(name="t"))
+    now = datetime.now(timezone.utc)
+    early = now - timedelta(days=1)
+    for digest, owner, trial, seen in [
+        (b"a", source.id, 1, early),
+        (b"a", target.id, 2, now),
+        (b"b", source.id, 3, now),
+        (b"b", target.id, 4, early),
+        (b"c", source.id, 5, now),
+        (b"d", target.id, 6, now),
+        (b"e", source.id, 7, now),
+        (b"e", target.id, 8, now),
+    ]:
+        session.add(
+            AntifraudTrialDevice(
+                fingerprint=digest.hex(), owner_id=owner, subscription_id=trial, first_seen_at=seen
+            )
+        )
+    await session.flush()
+    await merge_repository.reassign(source.id, target.id, {})
+    h = AntifraudTrialDevice
+    rows = await session.execute(
+        select(h.owner_id, h.subscription_id)
+        .where(h.owner_id.in_([source.id, target.id]))
+        .order_by(h.subscription_id)
+    )
+    assert rows.all() == [(target.id, n) for n in range(1, 9)]
 
 
 async def test_reassign_drops_mutual_referral(

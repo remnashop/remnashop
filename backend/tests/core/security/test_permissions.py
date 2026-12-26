@@ -169,6 +169,9 @@ def test_admin_default_is_the_catalog_minus_the_owner_defaults() -> None:
     admin = ROLE_PERMISSIONS[Role.ADMIN]
     assert admin - PERMISSION_METADATA.keys() == {Permission.OWN_ACCOUNT_MANAGE}
     assert PERMISSION_METADATA.keys() - admin == {
+        Permission.ANTIFRAUD_ENFORCE,
+        Permission.ANTIFRAUD_SETTINGS_MANAGE,
+        Permission.ANTIFRAUD_SCAN_START,
         Permission.OAUTH_SETTINGS_MANAGE,
         Permission.EMAIL_SETTINGS_MANAGE,
         Permission.EMAIL_SETTINGS_BULK_RESET,
@@ -221,6 +224,10 @@ def test_admin_default_is_the_catalog_minus_the_owner_defaults() -> None:
         Permission.BLACKLIST_SOURCE_UPDATE,
         Permission.BLACKLIST_SYNC,
         Permission.BLACKLIST_MATCHES_VIEW,
+        Permission.TRIAL_DEVICES_VIEW,
+        Permission.TRIAL_DEVICES_SCAN,
+        Permission.TRIAL_DEVICES_BLOCK,
+        Permission.TRIAL_DEVICES_EXCEPTION,
         Permission.BLACKLIST_SETTINGS_VIEW,
         Permission.BLACKLIST_SETTINGS_UPDATE,
         Permission.USERS_BLOCK,
@@ -431,6 +438,10 @@ def test_blacklist_permissions_are_owner_only_by_default() -> None:
         Permission.BLACKLIST_SOURCE_UPDATE,
         Permission.BLACKLIST_SYNC,
         Permission.BLACKLIST_MATCHES_VIEW,
+        Permission.TRIAL_DEVICES_VIEW,
+        Permission.TRIAL_DEVICES_SCAN,
+        Permission.TRIAL_DEVICES_BLOCK,
+        Permission.TRIAL_DEVICES_EXCEPTION,
         Permission.BLACKLIST_SETTINGS_VIEW,
         Permission.BLACKLIST_SETTINGS_UPDATE,
         Permission.USERS_BLOCK,

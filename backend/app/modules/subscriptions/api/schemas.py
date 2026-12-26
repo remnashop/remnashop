@@ -22,6 +22,7 @@ from app.core.enums import (
     PlanBadge,
     PlanType,
     SubscriptionStatus,
+    TrialDeviceAction,
 )
 from app.core.error_codes import ErrorCode
 from app.core.security.connect_signature import sign_subscription_url
@@ -465,6 +466,18 @@ class PanelCandidateResponse(ResponseModel):
 class UserPanelCandidatesResponse(ResponseModel):
     subscriptions: list[UserPanelSubscriptionResponse]
     candidates: list[PanelCandidateResponse]
+
+
+class BlockTrialDeviceRequest(BaseModel):
+    subscription_id: int = Field(gt=0)
+    action: TrialDeviceAction
+
+
+class TrialScanResponse(ResponseModel):
+    devices: int
+    groups: int
+    added: int
+    updated: int
 
 
 class SubscriptionBulkFilterRequest(BaseModel):

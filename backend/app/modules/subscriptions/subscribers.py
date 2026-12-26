@@ -22,7 +22,12 @@ _lift_blacklist: Final[LiftBlacklistSwitchOffsDispatch] = cast(
 
 
 async def _on_blacklist_reconciled(event: BlacklistReconciledEvent, entry: StoredEvent) -> None:
-    await _apply_blacklist_action.kiq(user_ids=event.blocked_user_ids)
+    await _apply_blacklist_action.kiq(
+        user_ids=event.blocked_user_ids,
+        trial_subscription_id=event.trial_subscription_id,
+        expected_action=event.expected_action.value if event.expected_action else None,
+        manual_action=event.manual_action.value if event.manual_action is not None else None,
+    )
 
 
 async def _on_block_changed(event: UserBlockChangedEvent, entry: StoredEvent) -> None:

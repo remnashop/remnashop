@@ -238,6 +238,7 @@ class NewPurchase:
                 if (
                     locked_trial.addon_entitlements != trial.addon_entitlements
                     or locked_trial.switch_offs != trial.switch_offs
+                    or locked_trial.status != trial.status
                 ):
                     # an addon grant pushed the trial's limits over this plan's meanwhile, or
                     # something switched it off; each holds this lock while it writes the
@@ -329,6 +330,6 @@ class NewPurchase:
 def _kept_off(trial: SubscriptionDto) -> bool:
     # the paid term ends the expiry's, and a paid row is out of the channel guard's reach
     return any(
-        off.source not in (SwitchOffSource.EXPIRY, SwitchOffSource.CHANNEL)
+        not off.trial_only and off.source not in (SwitchOffSource.EXPIRY, SwitchOffSource.CHANNEL)
         for off in trial.switch_offs
     )

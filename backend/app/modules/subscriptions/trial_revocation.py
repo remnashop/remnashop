@@ -1,3 +1,5 @@
+from typing import Optional
+
 from app.core.actor import Actor
 from app.core.db.uow import UnitOfWork
 from app.core.ports import EventPublisher
@@ -24,19 +26,23 @@ class TrialRevocationService:
         self._events = event_publisher
         self._uow = uow
 
-    async def revoke(self, actor: Actor, user: UserDto) -> bool:
+    async def revoke(self, actor: Actor, user: UserDto, *, trial_id: Optional[int] = None) -> bool:
         async with self._uow:
             subscriptions = await self._subscriptions.get_live_by_user(user.id)
 
         changed = False
         for listed in subscriptions:
-            if not listed.is_trial:
+            if not listed.is_trial or (trial_id is not None and listed.id != trial_id):
                 continue
             async with self._uow:
                 trial = await self._subscriptions.get_by_id_for_update(listed.id)
                 # the panel identity may now belong to a paid upgrade
                 if (
-                    trial.user_id != user.id
+                    (
+                        trial_id is not None
+                        and await self._subscriptions.trial_protected(user.id, trial_id)
+                    )
+                    or trial.user_id != user.id
                     or not trial.is_trial
                     or trial.status not in OWNED_STATUSES
                     or trial.plan_snapshot.price_paid != 0

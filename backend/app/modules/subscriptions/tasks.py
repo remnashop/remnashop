@@ -7,7 +7,7 @@ from loguru import logger
 from redis.asyncio import Redis
 
 from app.core.broker import broker
-from app.core.enums import Currency, PurchaseType
+from app.core.enums import Currency, PurchaseType, TrialDeviceAction
 from app.core.utils.lock import cron_lock
 from app.modules.subscriptions.dto import (
     ApplyBlacklistSubscriptionActionDto,
@@ -104,9 +104,20 @@ async def process_remnawave_webhook_task(
 @broker.task(retry_on_error=True, max_retries=3)
 @inject(patch_module=True)
 async def apply_blacklist_subscription_action_task(
-    user_ids: list[int], use_case: FromDishka[ApplyBlacklistSubscriptionActionUseCase]
+    user_ids: list[int],
+    use_case: FromDishka[ApplyBlacklistSubscriptionActionUseCase],
+    trial_subscription_id: Optional[int] = None,
+    manual_action: Optional[str] = None,
+    expected_action: Optional[str] = None,
 ) -> None:
-    await use_case.system(ApplyBlacklistSubscriptionActionDto(user_ids=user_ids))
+    await use_case.system(
+        ApplyBlacklistSubscriptionActionDto(
+            user_ids=user_ids,
+            trial_subscription_id=trial_subscription_id,
+            expected_action=TrialDeviceAction(expected_action) if expected_action else None,
+            manual_action=TrialDeviceAction(manual_action) if manual_action is not None else None,
+        )
+    )
 
 
 @broker.task(retry_on_error=True, max_retries=3)

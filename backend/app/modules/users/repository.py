@@ -18,6 +18,7 @@ from sqlalchemy import (
     update,
 )
 from sqlalchemy import delete as sa_delete
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import InstrumentedAttribute
@@ -25,6 +26,8 @@ from sqlalchemy.orm import InstrumentedAttribute
 from app.core.constants import DEFAULT_PAGE_SIZE, MAX_POINTS_BALANCE, ZERO_AMOUNT
 from app.core.db.errors import constraint_name
 from app.core.db.filters import in_ids
+from app.core.db.models import AntifraudIncident
+from app.core.db.models.antifraud_trial_device import AntifraudTrialDevice
 from app.core.db.models.oauth_identity import OAuthIdentity
 from app.core.db.models.subscription import Subscription
 from app.core.db.models.subscription_device_name import SubscriptionDeviceName
@@ -32,7 +35,7 @@ from app.core.db.models.user import User
 from app.core.db.models.user_registration import UserRegistration
 from app.core.db.partial_update import apply_partial_update
 from app.core.db.user_search import user_search_filter
-from app.core.enums import Locale, PurchaseChannel, Role
+from app.core.enums import Locale, PurchaseChannel, Role, SubscriptionStatus
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import ConflictError, NotFoundError, ValidationError
 from app.core.utils.email import canonical_email, normalize_email
@@ -43,6 +46,10 @@ from app.modules.users.dto import (
     FirstTouchDto,
     PromoteAdminDto,
     RegistrationSnapshotDto,
+    TrialDeviceEntryDto,
+    TrialDeviceFilterDto,
+    TrialDeviceMatchDto,
+    TrialDevicePageDto,
     UpdateUserDto,
     UserDto,
     UserListItemDto,
@@ -777,11 +784,235 @@ class UserRepository:
         await self.session.refresh(db_user)
         return self._to_dto(db_user)
 
-    async def set_blocked(self, user_id: int, is_blocked: bool) -> Optional[UserDto]:
+    async def remember_trial_devices(
+        self, observations: dict[bytes, dict[int, int]]
+    ) -> dict[bytes, dict[int, int]]:
+        """Keep the first trial per device and owner, including singletons."""
+        history = AntifraudTrialDevice
+        result: dict[bytes, dict[int, int]] = {}
+        now = datetime_now()
+        keys = sorted(observations)
+        for start in range(0, len(keys), 500):
+            batch = keys[start : start + 500]
+            values = [
+                {
+                    "fingerprint": key.hex(),
+                    "owner_id": owner,
+                    "subscription_id": trial,
+                    "first_seen_at": now,
+                    "reviewed_until": now,
+                }
+                for key in batch
+                for owner, trial in sorted(observations[key].items())
+            ]
+            if values:
+                await self.session.execute(pg_insert(history).on_conflict_do_nothing(), values)
+            rows = await self.session.execute(
+                select(history.fingerprint, history.owner_id, history.subscription_id)
+                .join(User, User.id == history.owner_id)
+                .outerjoin(Subscription, Subscription.id == history.subscription_id)
+                .where(
+                    or_(Subscription.id.is_(None), Subscription.user_id == history.owner_id),
+                    history.fingerprint.in_([key.hex() for key in batch]),
+                    User.deleted_at.is_(None),
+                    User.role == Role.USER,
+                    User.is_review_account.is_(False),
+                    User.trial_device_exempt.is_(False),
+                )
+            )
+            for digest, user_id, trial_id in rows:
+                owners = result.setdefault(bytes.fromhex(digest), {})
+                owners[user_id] = min(trial_id, owners.get(user_id, trial_id))
+        return result
+
+    async def trial_device_bindings(self, panel_ids: set[int]) -> dict[int, tuple[int, int]]:
+        rows = await self.session.execute(
+            select(Subscription.remnawave_user_id, User.id, Subscription.id)
+            .join(User, User.id == Subscription.user_id)
+            .where(
+                in_ids(Subscription.remnawave_user_id, panel_ids),
+                Subscription.is_trial.is_(True),
+                Subscription.status != SubscriptionStatus.DELETED,
+                User.role == Role.USER,
+                User.deleted_at.is_(None),
+                User.is_review_account.is_(False),
+                User.trial_device_exempt.is_(False),
+            )
+        )
+        return {panel_id: (owner, trial) for panel_id, owner, trial in rows}
+
+    async def reconcile_trial_inventory(
+        self, groups: dict[bytes, set[int]]
+    ) -> tuple[int, int, int]:
+        candidates: dict[int, tuple[int, set[int]]] = {}
+        matched = 0
+        bindings = await self.trial_device_bindings(
+            {panel_id for group in groups.values() for panel_id in group}
+        )
+        current = {
+            digest: dict(bindings[key] for key in group if key in bindings)
+            for digest, group in groups.items()
+        }
+        archived = await self.remember_trial_devices(
+            {digest: owners for digest, owners in current.items() if owners}
+        )
+        for digest, live in current.items():
+            trials = archived.get(digest, {})
+            if len(trials) < 2:
+                continue
+            matched += 1
+            # Same ordering as the webhook: the oldest trial is evidence only.
+            first = min(trials.values())
+            for owner, trial in live.items():
+                if owner in trials and trial > first:
+                    candidates.setdefault(owner, (trial, set()))[1].update(trials.keys() - {owner})
+        added, updated = await self.queue_trial_matches(candidates)
+        return matched, added, updated
+
+    async def queue_trial_matches(
+        self, candidates: dict[int, tuple[int, set[int]]]
+    ) -> tuple[int, int]:
+        # Recheck current ownership and preserve manual decisions. Never write
+        # the access flag or publish a blacklist event from an inventory scan.
+        rows = await self.session.execute(
+            select(User, Subscription.id)
+            .join(Subscription, Subscription.user_id == User.id)
+            .where(
+                in_ids(User.id, set(candidates)),
+                User.role == Role.USER,
+                User.deleted_at.is_(None),
+                User.is_blocked.is_(False),
+                User.is_review_account.is_(False),
+                User.trial_device_exempt.is_(False),
+                Subscription.is_trial.is_(True),
+                ~select(AntifraudIncident.id)
+                .where(
+                    AntifraudIncident.subscription_id == Subscription.id,
+                    AntifraudIncident.status.in_(("DISMISSED", "CONFIRMED")),
+                )
+                .exists(),
+                Subscription.status != SubscriptionStatus.DELETED,
+            )
+            .order_by(User.id)
+            .with_for_update(of=User)
+            .execution_options(populate_existing=True)
+        )
+        added = updated = 0
+        for row, trial_id in rows:
+            expected, peers = candidates[row.id]
+            if trial_id != expected or row.trial_device_block_id not in (None, trial_id):
+                continue
+            previous = set(row.trial_device_matches or [])
+            if row.trial_device_block_id is None:
+                added += 1
+            elif peers - previous:
+                updated += 1
+            else:
+                continue
+            row.trial_device_block_id = trial_id
+            row.trial_device_matches = sorted(previous | peers)
+        await self.session.flush()
+        return added, updated
+
+    async def trial_device_page(self, data: TrialDeviceFilterDto) -> TrialDevicePageDto:
+        filters = [User.role == Role.USER, User.deleted_at.is_(None)]
+        if data.exempt:
+            filters.append(User.trial_device_exempt.is_(True))
+        else:
+            filters.extend(
+                [User.trial_device_block_id.is_not(None), User.is_blocked.is_(not data.pending)]
+            )
+        if data.search:
+            filters.append(user_search_filter(data.search, include_login=False))
+        total = await self.session.scalar(select(func.count()).select_from(User).where(*filters))
+        rows = await self.session.scalars(
+            select(User)
+            .where(*filters)
+            .order_by(User.id.desc())
+            .offset((data.page - 1) * data.page_size)
+            .limit(data.page_size)
+        )
+        page = rows.all()
+        ids = {uid for row in page for uid in (row.trial_device_matches or [])}
+        matches: dict[int, TrialDeviceMatchDto] = {}
+        if ids:
+            peers = await self.session.execute(
+                select(
+                    User.id,
+                    User.name,
+                    User.username,
+                    exists().where(
+                        Subscription.user_id == User.id,
+                        Subscription.is_trial.is_(True),
+                        Subscription.status == SubscriptionStatus.DELETED,
+                    ),
+                ).where(
+                    in_ids(User.id, ids),
+                    User.role == Role.USER,
+                    User.deleted_at.is_(None),
+                    User.is_review_account.is_(False),
+                )
+            )
+            matches = {
+                uid: TrialDeviceMatchDto(
+                    id=uid, name=name, username=username, trial_deleted=deleted
+                )
+                for uid, name, username, deleted in peers
+            }
+        items = [
+            TrialDeviceEntryDto(
+                id=row.id,
+                name=row.name,
+                username=row.username,
+                telegram_id=row.telegram_id,
+                email=row.email,
+                trial_device_block_id=row.trial_device_block_id,
+                matches=[
+                    matches[uid]
+                    for uid in (row.trial_device_matches or [])
+                    if uid != row.id and uid in matches
+                ],
+            )
+            for row in page
+        ]
+        return TrialDevicePageDto(items=items, total=total or 0)
+
+    async def approve_trial_device_block(self, user_id: int) -> UserDto:
+        row = await self.session.get_one(User, user_id)
+        row.is_blocked = True
+        await self.session.flush()
+        await self.session.refresh(row)
+        return self._to_dto(row)
+
+    async def set_trial_device_exception(
+        self, user_id: int, exempt: bool, *, keep_block: bool
+    ) -> UserDto:
+        row = await self.session.get_one(User, user_id)
+        row.trial_device_exempt = exempt
+        if exempt:
+            row.trial_device_block_id = None
+            row.is_blocked = keep_block
+        else:
+            row.trial_device_matches = None
+        await self.session.flush()
+        await self.session.refresh(row)
+        return self._to_dto(row)
+
+    async def set_blocked(
+        self,
+        user_id: int,
+        is_blocked: bool,
+        *,
+        trial_device_block_id: Optional[int] = None,
+        trial_device_matches: Optional[list[int]] = None,
+    ) -> Optional[UserDto]:
         db_user = await self.session.get(User, user_id)
         if db_user is None:
             return None
         db_user.is_blocked = is_blocked
+        db_user.trial_device_block_id = trial_device_block_id
+        if not db_user.trial_device_exempt:
+            db_user.trial_device_matches = trial_device_matches
         await self.session.flush()
         await self.session.refresh(db_user)
         return self._to_dto(db_user)
@@ -870,6 +1101,12 @@ class UserRepository:
         db_user.last_seen_at = None
         db_user.last_seen_channel = None
         db_user.deleted_at = datetime_now()
+        db_user.trial_device_matches = None
+        db_user.trial_device_block_id = None
+        db_user.trial_device_exempt = False
+        await self.session.execute(
+            sa_delete(AntifraudTrialDevice).where(AntifraudTrialDevice.owner_id == user_id)
+        )
         # provider subject ids are personal data too; nothing else reads them
         await self.session.execute(sa_delete(OAuthIdentity).where(OAuthIdentity.user_id == user_id))
         await self.session.execute(

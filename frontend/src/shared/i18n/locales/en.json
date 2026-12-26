@@ -955,6 +955,11 @@
       "SubscriptionRevokedEvent": "Subscription link reissued",
       "SubscriptionDeviceAddedEvent": "Device added",
       "SubscriptionDeviceRemovedEvent": "Device removed",
+      "AntifraudIncidentDetectedEvent": "Repeated trial detected",
+      "AntifraudIncidentReviewedEvent": "Antifraud incident reviewed",
+      "AntifraudPenaltyAppliedEvent": "Antifraud restriction applied",
+      "AntifraudSettingsChangedEvent": "Antifraud settings changed",
+      "AntifraudScanStartedEvent": "Antifraud device scan started",
       "TorrentBlockerReportEvent": "Torrent traffic blocked",
       "NodeConnectionLostEvent": "Connection to node lost",
       "NodeConnectionRestoredEvent": "Connection to node restored",
@@ -1213,6 +1218,77 @@
       }
     }
   },
+  "antifraud": {
+    "notifyCustomer": "Notify customers of restrictions applied from the journal",
+    "priority": "A manual scan updates both the journal and device matches without applying penalties.",
+    "incidents": "Incident log",
+    "scanExisting": "Check devices",
+    "scanRunning": "Checking devices in Remnawave.",
+    "scanFinished": "Bindings checked — {{devices}}. Shared HWIDs — {{groups}}. Accounts added for review — {{added}}. New incidents — {{incidents}}.",
+    "scanFailed": "Failed to complete the device scan. Try running it again.",
+    "allStatuses": "All statuses",
+    "refresh": "Refresh",
+    "empty": "No incidents found.",
+    "repeatedTrial": "Repeated trial",
+    "subscription": "Trial subscription",
+    "previousSubscription": "Previous trial",
+    "customer": "Customer ID",
+    "previousSeen": "Previous trial device linked",
+    "firstSeen": "Repeat trial device linked",
+    "fingerprint": "HWID hash",
+    "review": "Incident review",
+    "decision": "Decision",
+    "note": "Internal note",
+    "settings": "Detection settings",
+    "enabled": "Check devices automatically",
+    "openIncident": "Open incident",
+    "previousCustomer": "First customer",
+    "openCustomer": "Open customer",
+    "automaticAction": "Automatic response",
+    "automatic": "Automatic",
+    "saveError": "Failed to save antifraud settings.",
+    "reviewError": "Failed to review the incident.",
+    "page": "Page {{page}}",
+    "previousPage": "Previous",
+    "nextPage": "Next",
+    "status": {
+      "OPEN": "Open",
+      "PENDING": "Action pending",
+      "CONFIRMED": "Confirmed",
+      "DISMISSED": "Dismissed",
+      "HISTORICAL": "Historical incident"
+    },
+    "action": {
+      "OBSERVE": "Record only",
+      "DISABLE_TRIAL": "Suspend trial",
+      "BLOCK_ACCOUNT": "Block account only"
+    },
+    "actionHelp": {
+      "OBSERVE": "Record the incident and notify administrators for manual review.",
+      "DISABLE_TRIAL": "Disable the repeated trial in Remnawave.",
+      "BLOCK_ACCOUNT": "Block only the repeated account. Contacts stay off the blacklist."
+    },
+    "decisionLabel": {
+      "CONFIRM": "Confirm without a restriction",
+      "DISMISS": "Dismiss as a false positive",
+      "DISABLE_TRIAL": "Disable the trial",
+      "BLOCK_ACCOUNT": "Block the account",
+      "BLOCK_ONLY": "Block this account only"
+    },
+    "failure": {
+      "TARGET_CHANGED": "The account or trial changed before the action could be applied.",
+      "POLICY_CHANGED": "Automatic enforcement settings changed before the action ran.",
+      "ACTION_FAILED": "The action failed. Review the incident and retry if needed."
+    },
+    "history": "Linked accounts and payments",
+    "historyHint": "The trial has ended. Automatic enforcement does not apply.",
+    "totals": "Trials — {{trials}} · Days granted — {{days}}",
+    "noPayments": "No payments",
+    "paid": "Paid",
+    "refund": "Refunded",
+    "blockHistory": "Block access for account #{{id}} only? Other accounts and subscriptions will remain unchanged.",
+    "windowDays": "Automatic action window since first HWID observation, days (1–365)"
+  },
   "sidebar": {
     "collapse": "Collapse menu",
     "expand": "Expand menu",
@@ -1228,6 +1304,7 @@
     "transactions": "Transactions",
     "analytics": "Analytics",
     "admins": "Admins",
+    "antifraud": "Antifraud",
     "eventLog": "Event log",
     "broadcasts": "Broadcasts"
   },
@@ -2845,6 +2922,14 @@
     "BACKUPS_S3_OBJECTS_VIEW": "View backups in S3",
     "BACKUPS_S3_CONNECTION_TEST": "Test the S3 connection",
     "BACKUPS_RESTORE": "Restore backups",
+    "ANTIFRAUD_VIEW": "View antifraud incidents",
+    "ANTIFRAUD_DETAIL_VIEW": "View antifraud incident details",
+    "ANTIFRAUD_REVIEW": "Review antifraud incidents",
+    "ANTIFRAUD_ENFORCE": "Apply antifraud restrictions",
+    "ANTIFRAUD_SETTINGS_VIEW": "View antifraud settings",
+    "ANTIFRAUD_SETTINGS_MANAGE": "Manage automatic antifraud response",
+    "ANTIFRAUD_SCAN_STATUS_VIEW": "View antifraud device scan status",
+    "ANTIFRAUD_SCAN_START": "Start antifraud device scans",
     "BLACKLIST_VIEW": "View blacklist",
     "BLACKLIST_SOURCES_VIEW": "View blacklist sources",
     "BLACKLIST_SOURCE_DETAIL_VIEW": "View a blacklist source",
@@ -2855,6 +2940,10 @@
     "BLACKLIST_SOURCE_UPDATE": "Edit blacklist sources",
     "BLACKLIST_SYNC": "Sync blacklist sources",
     "BLACKLIST_MATCHES_VIEW": "View users matched by the blacklist",
+    "TRIAL_DEVICES_VIEW": "View trial device matches",
+    "TRIAL_DEVICES_SCAN": "Scan existing trial devices",
+    "TRIAL_DEVICES_BLOCK": "Block accounts for trial device reuse",
+    "TRIAL_DEVICES_EXCEPTION": "Manage trial device exceptions",
     "BLACKLIST_SETTINGS_VIEW": "View the blacklist settings",
     "BLACKLIST_SETTINGS_UPDATE": "Choose what happens to blocked customers' subscriptions",
     "USERS_BLOCK": "Block users",
@@ -2929,6 +3018,7 @@
     "TRANSACTIONS_RECURRING_CONSENT_VIEW": "View the auto-renewal consent a customer accepted"
   },
   "permissionCategories": {
+    "antifraud": "Antifraud",
     "botSettings": "Telegram bot",
     "shopSettings": "Shop",
     "oauthSettings": "OAuth providers",
@@ -3127,6 +3217,51 @@
     }
   },
   "blacklist": {
+    "devices": {
+      "title": "HWID matches",
+      "deletedTrial": "Trial deleted",
+      "matched": "Same device",
+      "unavailable": "No matching accounts available",
+      "hint": "When automatic blocking is off, new matches are queued for review. Each decision applies to the selected account only.",
+      "blocked": "Blocked",
+      "allowed": "Exceptions",
+      "allow": "Add exception",
+      "restore": "Resume checks",
+      "confirmAllow": "Lift the HWID block and exempt this account from future checks? Other blocks remain. Disabled or deleted subscriptions will not be restored.",
+      "confirmRestore": "Resume checks for this account on new device additions? This will not block the account now.",
+      "stillBlocked": "Exception added. The account remains blacklisted.",
+      "empty": "No entries",
+      "subscription": "Subscription #{{id}}",
+      "pending": "Pending",
+      "block": "Block account",
+      "confirmBlock": "Block the selected account? Choose how to handle its trial. Other accounts will keep their access.",
+      "blockedNotice": "Account blocked",
+      "skip": "Exempt this account without blocking it? Resume checks later under Exceptions.",
+      "actions": {
+        "NONE": "Leave VPN access active until the trial expires.",
+        "DISABLE": "Disable the trial while the account is blocked.",
+        "DELETE": "Permanently delete the trial from the shop and panel. This cannot be undone."
+      },
+      "scan": "Check existing devices",
+      "scanResult": "Bindings checked: {{devices}} · Matching groups: {{groups}} · Added: {{added}} · Updated: {{updated}}",
+      "scanInfo": "Manual scans only queue matches for review. Automatic blocking does not apply.",
+      "scanError": "Could not complete the device scan. Try again.",
+      "pause": "Pause for review",
+      "pausedNotice": "Trial paused",
+      "pauseConfirm": "Pause this trial until review? The account stays accessible. Resume the trial manually from its subscription card."
+    },
+    "trialDevice": {
+      "label": "Act automatically on repeat trial devices",
+      "description": "When automatic blocking is off, new matches are queued for review. Each decision applies to the selected account only.",
+      "action": "On a repeat trial device",
+      "hints": {
+        "NONE": "Block the account only. VPN access stays active.",
+        "DISABLE": "Disable the trial while the account is blocked.",
+        "DELETE": "Permanently delete the trial subscription.",
+        "PAUSE": "Pause the trial. The account stays accessible. Resume the trial manually from its subscription card."
+      },
+      "deleteConfirm": "With automatic blocking enabled, matching a device will permanently delete the new trial subscription from the shop and panel. This cannot be undone."
+    },
     "subscriptions": {
       "label": "Subscriptions on block",
       "hints": {
@@ -5494,6 +5629,8 @@
     "TRIAL_NOT_RENEWABLE": "A trial can’t be renewed or changed. Buy a subscription instead.",
     "SUBSCRIPTION_LIMIT_REACHED": "The subscription limit is reached.",
     "SUBSCRIPTION_MISSING_IN_PANEL": "The panel has no user for this subscription: send it to the panel or delete it.",
+    "ANTIFRAUD_INCIDENT_NOT_FOUND": "Antifraud incident not found.",
+    "ANTIFRAUD_INCIDENT_NOT_OPEN": "This incident is no longer open for review.",
     "SUBSCRIPTION_NOT_FOUND": "Subscription not found.",
     "SUBSCRIPTION_ROLLBACK_BLOCKED": "The subscription changed after this purchase and can’t be rolled back.",
     "SUBSCRIPTION_STATUS_TRANSITION_INVALID": "This subscription status change isn’t allowed.",
