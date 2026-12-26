@@ -5,6 +5,7 @@ from typing import Any, Optional
 from unittest.mock import ANY, AsyncMock, MagicMock
 
 import pytest
+from aiogram.types import Chat, Message
 from aiogram_dialog import StartMode
 from redis.asyncio import Redis
 
@@ -12,11 +13,13 @@ from app.core.constants import USER_KEY
 from app.core.enums import Locale
 from app.core.error_codes import ErrorCode
 from app.core.exceptions import AuthenticationError, ConflictError
+from app.core.utils.time import datetime_now
 from app.modules.identity_links import RequestLinkEmailCodeDto, VerifyLinkEmailCodeDto
-from app.modules.settings import CabinetAuthSettingsDto
+from app.modules.settings import CabinetAuthSettingsDto, ShopSettingsDto
 from app.modules.users import UserDto
+from app.telegram.middlewares.email_requirement import EMAIL_REQUIRED_KEY
 from app.telegram.routers.link_email import handlers
-from app.telegram.routers.link_email.getters import taken_getter
+from app.telegram.routers.link_email.getters import input_getter, taken_getter
 from app.telegram.routers.link_email.handlers import (
     _NOTICE_BY_CODE,
     EMAIL_KEY,
@@ -53,6 +56,11 @@ def _manager(linked: Optional[str] = None, **dialog_data: Any) -> MagicMock:
     )
 
 
+def _shop() -> MagicMock:
+    shop = ShopSettingsDto(support_telegram="help")
+    return MagicMock(system=AsyncMock(return_value=shop))
+
+
 async def _send_email(
     manager: MagicMock, text: str, redis: Redis, request: AsyncMock, **settings: Any
 ) -> None:
@@ -68,9 +76,16 @@ async def _send_email(
     )
 
 
-async def _send_code(manager: MagicMock, text: str, verify: AsyncMock) -> None:
+async def _send_code(
+    manager: MagicMock, text: str, verify: AsyncMock, stopped: Optional[str] = None
+) -> None:
     await on_code_input.__dishka_orig_func__(
-        SimpleNamespace(text=text), MagicMock(), manager, verify_code=verify, i18n=_i18n()
+        SimpleNamespace(text=text, bot=MagicMock()),
+        MagicMock(),
+        manager,
+        verify_code=verify,
+        redis=MagicMock(getdel=AsyncMock(return_value=stopped)),
+        i18n=_i18n(),
     )
 
 
@@ -164,6 +179,48 @@ async def test_the_right_code_links_and_opens_a_menu_that_knows_it(notices: Asyn
     manager.start.assert_awaited_once_with(MainMenu.MAIN, mode=StartMode.RESET_STACK)
 
 
+@pytest.mark.parametrize("required", [True, False])
+async def test_the_stopped_deep_link_opens_once_the_required_email_is_linked(
+    notices: AsyncMock, monkeypatch: pytest.MonkeyPatch, required: bool
+) -> None:
+    replay = MagicMock()
+    monkeypatch.setattr(handlers, "replay_later", replay)
+    manager = _manager(**{EMAIL_KEY: "new@gmail.com"})
+    manager.start_data = {EMAIL_REQUIRED_KEY: True} if required else None
+    manager.middleware_data["dispatcher"] = MagicMock()
+    stopped = Message(
+        message_id=5,
+        date=datetime_now(),
+        chat=Chat(id=46, type="private"),
+        text="/start plan_pro",
+    )
+    verify = AsyncMock(return_value=SimpleNamespace(status="linked"))
+
+    await _send_code(manager, "123456", verify, stopped.model_dump_json())
+
+    manager.start.assert_awaited_once_with(MainMenu.MAIN, mode=StartMode.RESET_STACK)
+    assert [call.args[2].text for call in replay.call_args_list] == (
+        ["/start plan_pro"] if required else []
+    )
+
+
+@pytest.mark.parametrize("required", [True, False])
+async def test_a_required_email_offers_support_instead_of_a_way_back(
+    monkeypatch: pytest.MonkeyPatch, required: bool
+) -> None:
+    getters = "app.telegram.routers.link_email.getters"
+    monkeypatch.setattr(f"{getters}.render_window_text", lambda runner, key, **kwargs: key)
+    monkeypatch.setattr(f"{getters}.label_with_icon", lambda runner, key: key)
+    manager = _manager()
+    manager.start_data = {EMAIL_REQUIRED_KEY: True} if required else None
+
+    data = await input_getter.__dishka_orig_func__(manager, get_shop_settings=_shop(), i18n=_i18n())
+
+    assert data["can_go_back"] is not required
+    assert data["support_url"] == ("https://t.me/help" if required else None)
+    assert data["window_text"] == f"msg-link-email-{'required' if required else 'input'}"
+
+
 async def test_a_taken_address_leads_to_the_cabinet(notices: AsyncMock) -> None:
     manager = _manager(**{EMAIL_KEY: "new@gmail.com"})
 
@@ -220,6 +277,7 @@ async def test_cabinet_opens_as_a_mini_app_only_where_it_signs_in(
         _manager(**{EMAIL_KEY: "new@gmail.com"}),
         config=SimpleNamespace(cabinet=SimpleNamespace(url=url)),
         get_cabinet_auth_settings=MagicMock(system=AsyncMock(return_value=cabinet)),
+        get_shop_settings=_shop(),
         i18n=_i18n(),
     )
 
