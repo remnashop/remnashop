@@ -1,6 +1,7 @@
 import re
 from typing import Final
 
+from aiogram import Dispatcher
 from aiogram.types import CallbackQuery, Message
 from aiogram_dialog import DialogManager, ShowMode, StartMode
 from aiogram_dialog.widgets.input import MessageInput
@@ -28,7 +29,10 @@ from app.modules.identity_links import (
 from app.modules.settings import GetCabinetAuthSettingsUseCase
 from app.modules.users import UserDto
 from app.telegram.i18n import get_translator
+from app.telegram.legal_gate import gate_message_key
+from app.telegram.middlewares.email_requirement import EMAIL_REQUIRED_KEY
 from app.telegram.notice import answer_notice
+from app.telegram.replay import replay_later
 from app.telegram.states import LinkEmail, MainMenu
 
 EMAIL_KEY: Final[str] = "email"
@@ -43,6 +47,11 @@ _NOTICE_BY_CODE: Final[dict[ErrorCode, str]] = {
     ErrorCode.EMAIL_DOMAIN_NOT_ALLOWED: "ntf-link-email.domain-not-allowed",
     ErrorCode.MERGE_IDENTITY_CONFLICT: "ntf-link-email.already-linked",
 }
+
+
+def is_required(dialog_manager: DialogManager) -> bool:
+    data = dialog_manager.start_data
+    return isinstance(data, dict) and bool(data.get(EMAIL_REQUIRED_KEY))
 
 
 def refusal_key(error: AppError) -> str:
@@ -109,6 +118,7 @@ async def on_code_input(
     widget: MessageInput,
     dialog_manager: DialogManager,
     verify_code: FromDishka[VerifyLinkEmailCodeUseCase],
+    redis: FromDishka[Redis],
     i18n: FromDishka[TranslatorHub],
 ) -> None:
     dialog_manager.show_mode = ShowMode.EDIT
@@ -133,4 +143,12 @@ async def on_code_input(
     # the menu is drawn from this copy, read before the link
     dialog_manager.middleware_data[USER_KEY] = user.model_copy(update={"email": email})
     await answer_notice(message, runner.get("ntf-link-email.linked"))
+    required = is_required(dialog_manager)
     await dialog_manager.start(MainMenu.MAIN, mode=StartMode.RESET_STACK)
+    if not required or message.bot is None:
+        return
+    # the deep link the requirement stopped opens over the menu
+    stopped = await redis.getdel(gate_message_key(user.id))
+    if stopped is not None:
+        dispatcher: Dispatcher = dialog_manager.middleware_data["dispatcher"]
+        replay_later(dispatcher, message.bot, Message.model_validate_json(stopped))

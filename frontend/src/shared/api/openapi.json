@@ -3098,6 +3098,10 @@
             ],
             "title": "Channel Url"
           },
+          "email_required": {
+            "title": "Email Required",
+            "type": "boolean"
+          },
           "revoke_trial_on_bot_block": {
             "title": "Revoke Trial On Bot Block",
             "type": "boolean"
@@ -3120,6 +3124,7 @@
         },
         "required": [
           "channel_required",
+          "email_required",
           "channel_id",
           "channel_url",
           "trial_channel_guard",
@@ -22643,6 +22648,17 @@
               }
             ],
             "title": "Channel Url"
+          },
+          "email_required": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email Required"
           },
           "revoke_trial_on_bot_block": {
             "default": false,

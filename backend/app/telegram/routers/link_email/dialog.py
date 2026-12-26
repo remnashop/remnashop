@@ -9,10 +9,26 @@ from app.telegram.routers.link_email.getters import code_getter, input_getter, t
 from app.telegram.routers.link_email.handlers import on_code_input, on_email_input
 from app.telegram.states import LinkEmail
 
+
+def _support_button() -> Url:
+    return Url(
+        Format("{support_text}"),
+        Format("{support_url}"),
+        style=LabelIcon("support_text"),
+        when="support_url",
+    )
+
+
 email_input = Window(
     Format("{window_text}"),
     MessageInput(on_email_input),
-    Cancel(Format("{back_text}"), style=LabelIcon("back_text"), id="back"),
+    _support_button(),
+    Cancel(
+        Format("{back_text}"),
+        style=LabelIcon("back_text"),
+        id="back",
+        when="can_go_back",
+    ),
     parse_mode=ParseMode.HTML,
     state=LinkEmail.INPUT,
     getter=input_getter,
@@ -27,6 +43,7 @@ code_input = Window(
         id="change",
         state=LinkEmail.INPUT,
     ),
+    _support_button(),
     parse_mode=ParseMode.HTML,
     state=LinkEmail.CODE,
     getter=code_getter,
@@ -52,6 +69,7 @@ taken = Window(
         id="change",
         state=LinkEmail.INPUT,
     ),
+    _support_button(),
     parse_mode=ParseMode.HTML,
     state=LinkEmail.TAKEN,
     getter=taken_getter,

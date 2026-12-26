@@ -696,6 +696,12 @@ msg-link-email-input =
     Send your email address as a message, and we’ll send a code to it.
 
     <i>With an email you can sign in to the web cabinet even if you lose access to Telegram.</i>
+msg-link-email-required =
+    <b>📧 Link your email</b>
+
+    To keep using the bot, send your email address as a message and we’ll send a code to it.
+
+    <i>With an email you can sign in to the web cabinet even if you lose access to Telegram.</i>
 msg-link-email-code =
     <b>📧 Enter the code</b>
 

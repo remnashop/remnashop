@@ -988,6 +988,8 @@ export interface components {
             channel_required: boolean;
             /** Channel Url */
             channel_url: string | null;
+            /** Email Required */
+            email_required: boolean;
             /** Revoke Trial On Bot Block */
             revoke_trial_on_bot_block: boolean;
             /** Revoke Trial On Channel Leave */
@@ -6830,6 +6832,8 @@ export interface components {
             channel_required?: boolean;
             /** Channel Url */
             channel_url?: string | null;
+            /** Email Required */
+            email_required?: boolean | null;
             /**
              * Revoke Trial On Bot Block
              * @default false

@@ -2140,7 +2140,10 @@
       "trialCaptchaHint": "Before granting a free trial, the bot asks to pass a robot check",
       "trialCaptchaMode": "When to ask",
       "channelHint": "The bot asks to subscribe to the channel and opens the menu only after subscribing",
-      "channelMissingHint": "Set the ID and link in the “Telegram channel” card first"
+      "channelMissingHint": "Set the ID and link in the “Telegram channel” card first",
+      "emailLabel": "Link an email",
+      "emailHint": "Customers with a subscription can’t use the bot until they link an email. If emails don’t arrive, they stay locked out of the bot",
+      "emailMissingHint": "No effect: turn on email sign-in in the web cabinet settings and set up the mail server first"
     },
     "email": {
       "title": "Mail server",
