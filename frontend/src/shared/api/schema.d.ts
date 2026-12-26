@@ -3795,6 +3795,8 @@ export interface components {
         };
         /** OwnTransactionResponse */
         OwnTransactionResponse: {
+            /** Awaiting Fulfillment */
+            awaiting_fulfillment: boolean;
             /** Base Price */
             base_price: string;
             /** Change Credit */
@@ -3809,6 +3811,8 @@ export interface components {
             duration_days: number;
             /** Final Price */
             final_price: string;
+            /** Fulfilled Subscription Id */
+            fulfilled_subscription_id: number | null;
             gateway_type: components["schemas"]["PaymentGatewayType"] | null;
             /** Id */
             id: number;
