@@ -354,6 +354,8 @@ class ErrorCode(UpperStrEnum):
     TELEGRAM_CHANNEL_IN_USE = auto()
     TELEGRAM_ID_BLACKLISTED = auto()
     TELEGRAM_ID_TAKEN = auto()
+    SUPPORT_TICKET_CLOSED = auto()
+    SUPPORT_TICKETS_DISABLED = auto()
     TEST_PAYMENT_NOT_FOUND = auto()
     TOKEN_INVALID = auto()
     TRANSACTION_NOT_REFUNDABLE = auto()

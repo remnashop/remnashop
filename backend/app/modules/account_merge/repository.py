@@ -25,6 +25,7 @@ from app.core.db.models import (
     ReferralReward,
     SavedPaymentMethod,
     Subscription,
+    SupportTicket,
     Transaction,
     User,
     UserRegistration,
@@ -43,6 +44,7 @@ from app.modules.users import UserDto
 REASSIGNED_USER_FKS: Final[frozenset[tuple[str, str]]] = frozenset(
     {
         ("subscriptions", "user_id"),
+        ("support_tickets", "user_id"),
         ("transactions", "user_id"),
         ("promocode_activations", "user_id"),
         ("passkey_credentials", "user_id"),
@@ -172,6 +174,7 @@ class AccountMergeRepository:
                 )
         for column in (
             Subscription.user_id,
+            SupportTicket.user_id,
             Transaction.user_id,
             PromocodeActivation.user_id,
             PasskeyCredential.user_id,
