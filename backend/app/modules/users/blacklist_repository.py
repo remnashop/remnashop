@@ -36,6 +36,9 @@ class UserBlacklistRepository:
         rows = list((await self.session.execute(stmt)).scalars())
         for row in rows:
             row.is_blocked = True
+            row.trial_device_block_id = None
+            if not row.trial_device_exempt:
+                row.trial_device_matches = None
         await self.session.flush()
         return [row.id for row in rows]
 
@@ -90,7 +93,7 @@ class UserBlacklistRepository:
                 User.is_blocked.is_(True),
                 identity_filter(telegram_ids, emails),
             )
-            .values(is_blocked=False)
+            .values(is_blocked=False, trial_device_block_id=None)
             .returning(User.id)
         )
         return list((await self.session.scalars(stmt)).all())

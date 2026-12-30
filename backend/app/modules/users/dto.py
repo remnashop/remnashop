@@ -56,6 +56,8 @@ class UserDto(BaseDto, TimestampMixin):
     language: Locale = Locale.EN
 
     is_blocked: bool = False
+    trial_device_block_id: Optional[int] = None
+    trial_device_exempt: bool = False
     is_trial_available: bool = True
     password_change_required: bool = False
     is_review_account: bool = False
@@ -490,6 +492,48 @@ class SetUserTrialAvailabilityDto:
 @dataclass(frozen=True, kw_only=True)
 class UnblockUserDto:
     user_id: int
+    client_ip: str
+
+
+@dataclass(frozen=True, kw_only=True)
+class TrialDeviceFilterDto:
+    pending: bool = False
+    exempt: bool
+    search: Optional[str]
+    page: int
+    page_size: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class TrialDeviceMatchDto:
+    trial_deleted: bool
+    id: int
+    name: str
+    username: Optional[str]
+
+
+@dataclass(frozen=True, kw_only=True)
+class TrialDeviceEntryDto:
+    id: int
+    name: str
+    username: Optional[str]
+    telegram_id: Optional[int]
+    email: Optional[str]
+    trial_device_block_id: Optional[int]
+    matches: list[TrialDeviceMatchDto]
+
+
+@dataclass(frozen=True, kw_only=True)
+class TrialDevicePageDto:
+    items: list[TrialDeviceEntryDto]
+    total: int
+
+
+@dataclass(frozen=True, kw_only=True)
+class TrialDeviceExceptionDto:
+    user_id: int
+    exempt: bool
+    block_id: Optional[int]
     client_ip: str
 
 

@@ -15,6 +15,11 @@ _BUNDLED_EXCEPTIONS = frozenset(
 # or a preview without the form it fills
 _COMPANIONS = frozenset(
     {
+        # Network details and acknowledgements follow incident detail and review access.
+        "GetGuardUseCase",
+        "UpdateGuardUseCase",
+        "GetNetworkReportUseCase",
+        "AcknowledgeNetworkIncidentUseCase",
         # summaries and stats of a page
         "GetUserListStatsUseCase",
         "GetSubscriptionListStatsUseCase",

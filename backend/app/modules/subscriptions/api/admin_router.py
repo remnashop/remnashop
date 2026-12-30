@@ -11,6 +11,7 @@ from app.core.constants import DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, SEARCH_MAX_LENG
 from app.core.enums import SubscriptionStatus
 from app.core.utils.http import resolve_client_ip
 from app.modules.subscriptions.api.schemas import (
+    BlockTrialDeviceRequest,
     ChangeSubscriptionPlanRequest,
     CreditSegmentResponse,
     DeletedSubscriptionsResponse,
@@ -39,11 +40,13 @@ from app.modules.subscriptions.api.schemas import (
     SubscriptionPageResponse,
     SubscriptionPanelDiffResponse,
     SubscriptionResponse,
+    TrialScanResponse,
     UpdateSubscriptionRequest,
     UserPanelCandidatesResponse,
 )
 from app.modules.subscriptions.dto import (
     AdminDeleteDeviceDto,
+    BlockTrialDeviceDto,
     ChangeSubscriptionPlanDto,
     GrantSubscriptionDto,
     LiftSubscriptionHoldDto,
@@ -66,6 +69,7 @@ from app.modules.subscriptions.usecases import (
     AdminDeleteDeviceUseCase,
     AdminListDevicesUseCase,
     AdminReissueSubscriptionUseCase,
+    BlockTrialDeviceUseCase,
     ChangeSubscriptionPlanUseCase,
     DeleteSubscriptionUseCase,
     DeleteUserSubscriptionsUseCase,
@@ -86,6 +90,7 @@ from app.modules.subscriptions.usecases import (
     PullSubscriptionFromPanelUseCase,
     PushSubscriptionToPanelUseCase,
     ResetSubscriptionTrafficUseCase,
+    ScanTrialDevicesUseCase,
     SetSubscriptionEnabledUseCase,
     StartPanelSyncFromUseCase,
     StartPanelSyncToUseCase,
@@ -716,3 +721,37 @@ async def push_subscription_to_panel(
         ),
     )
     return SubscriptionResponse.model_validate(result, from_attributes=True)
+
+
+@user_router.post(
+    "/{user_id:int}/actions/block-trial-device",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=error_responses(404),
+)
+@inject
+async def block_trial_device(
+    user_id: int,
+    payload: BlockTrialDeviceRequest,
+    request: Request,
+    use_case: FromDishka[BlockTrialDeviceUseCase],
+    actor: Actor = Depends(require_admin),
+) -> None:
+    await use_case(
+        actor,
+        BlockTrialDeviceDto(
+            user_id=user_id,
+            subscription_id=payload.subscription_id,
+            action=payload.action,
+            client_ip=resolve_client_ip(request),
+        ),
+    )
+
+
+@user_router.post("/actions/scan-trial-devices", response_model=TrialScanResponse)
+@inject
+async def scan_trial_devices(
+    use_case: FromDishka[ScanTrialDevicesUseCase],
+    actor: Actor = Depends(require_admin),
+) -> TrialScanResponse:
+    result = await use_case(actor, None)
+    return TrialScanResponse.model_validate(result, from_attributes=True)

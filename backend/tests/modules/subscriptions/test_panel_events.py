@@ -45,12 +45,17 @@ def _payload(event: str, data: Any, meta: Optional[WebhookMetaDto] = None) -> We
     return WebhookPayloadDto.model_construct(event=event, timestamp=_NOW, data=data, meta=meta)
 
 
-def _device() -> UserHwidDeviceEventDto:
+def _device(rw_id: int = _RW_ID, seen: datetime = _NOW) -> UserHwidDeviceEventDto:
     device = HwidUserDeviceDto.model_construct(
-        hwid="hw-1", platform="iOS", device_model="iPhone", os_version="18", request_ip="1.2.3.4"
+        hwid="hw-1",
+        platform="iOS",
+        device_model="iPhone",
+        os_version="18",
+        request_ip="1.2.3.4",
+        created_at=seen,
     )
     return UserHwidDeviceEventDto.model_construct(
-        data=type("D", (), {"user": _user(), "hwid_user_device": device})()
+        data=type("D", (), {"user": _user(rw_id), "hwid_user_device": device})()
     )
 
 
@@ -120,7 +125,11 @@ async def test_customer_webhook_publishes_for_the_owner(
         subscription_repository, user_repository, telegram_id=_RW_ID, remnawave_user_id=_RW_ID
     )
     use_case = PublishPanelEventUseCase(
-        subscription_repository, user_repository, uow, event_publisher, redis
+        subscription_repository,
+        user_repository,
+        uow,
+        event_publisher,
+        redis,
     )
 
     await use_case.system(PublishPanelEventDto(payload=payload))
@@ -171,7 +180,11 @@ async def test_infrastructure_webhook_publishes_a_system_event(
     event_type: str,
 ) -> None:
     use_case = PublishPanelEventUseCase(
-        subscription_repository, user_repository, uow, event_publisher, redis
+        subscription_repository,
+        user_repository,
+        uow,
+        event_publisher,
+        redis,
     )
 
     await use_case.system(PublishPanelEventDto(payload=payload))
@@ -207,7 +220,11 @@ async def test_skipped_webhooks_publish_nothing(
         subscription_repository, user_repository, telegram_id=_RW_ID, remnawave_user_id=_RW_ID
     )
     use_case = PublishPanelEventUseCase(
-        subscription_repository, user_repository, uow, event_publisher, redis
+        subscription_repository,
+        user_repository,
+        uow,
+        event_publisher,
+        redis,
     )
 
     await use_case.system(PublishPanelEventDto(payload=payload))
@@ -228,7 +245,11 @@ async def test_repeated_torrent_reports_publish_once_per_episode(
     )
     key = f"{REDIS_KEY_PREFIX}torrent_report_seen:{subscription.id}"
     use_case = PublishPanelEventUseCase(
-        subscription_repository, user_repository, uow, event_publisher, redis
+        subscription_repository,
+        user_repository,
+        uow,
+        event_publisher,
+        redis,
     )
     report = PublishPanelEventDto(payload=_payload("torrent_blocker.report", _torrent()))
 
