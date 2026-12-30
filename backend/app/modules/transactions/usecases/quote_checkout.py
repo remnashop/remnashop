@@ -66,6 +66,7 @@ class QuoteCheckoutUseCase(UseCase[QuoteCheckoutDto, PriceQuote, UserDto]):
             data.duration_days,
             data.currency,
             user,
+            for_change=target is not None,
             change_credit=change_credit,
             method_markup_percent=await self._pricer.method_markup(
                 data.gateway_type, data.payment_method
@@ -80,6 +81,7 @@ class QuoteCheckoutUseCase(UseCase[QuoteCheckoutDto, PriceQuote, UserDto]):
             target,
             currency=data.currency,
             list_price=quote.base_price,
+            monthly_price=quote.change_credit_monthly_price,
             duration_days=data.duration_days,
             now=datetime_now(),
         )
