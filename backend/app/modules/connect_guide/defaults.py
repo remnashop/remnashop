@@ -30,6 +30,9 @@ _HIDDIFY_GOOGLE: Final[str] = "https://play.google.com/store/apps/details?id=app
 _HIDDIFY_DESKTOP: Final[str] = "https://github.com/hiddify/hiddify-app/releases/latest"
 _FLCLASHX_DESKTOP: Final[str] = "https://github.com/pluralplay/FlClashX/releases/latest"
 _RABBITHOLE_APPLE: Final[str] = "https://apps.apple.com/app/rabbithole-vpn-client/id6683309629"
+_GHOSTLANE_APPLE: Final[str] = "https://apps.apple.com/app/ghostlane/id6795355210"
+_GHOSTLANE_GOOGLE: Final[str] = "https://play.google.com/store/apps/details?id=org.proofkit.app"
+_GHOSTLANE_DESKTOP: Final[str] = "https://github.com/ghostlane-project/ghostlane/releases/latest"
 
 
 def _text(ru: str, en: str) -> dict[Locale, str]:
@@ -152,6 +155,10 @@ def _rabbithole(*, apple_tv: bool = False) -> ConnectApp:
     )
 
 
+def _ghostlane(store: str) -> ConnectApp:
+    return _app("ghostlane", "Ghostlane", store, f"ghostlane://add/{_LINK}")
+
+
 def _platform(platform_id: PlatformId, *apps: ConnectApp) -> ConnectPlatform:
     return ConnectPlatform(id=platform_id, apps=list(apps))
 
@@ -163,12 +170,14 @@ DEFAULT_CATALOG: Final[ConnectCatalog] = ConnectCatalog(
             _happ(_HAPP_APPLE),
             _app("v2raytun", "v2RayTun", _V2RAYTUN_APPLE, f"v2raytun://import/{_LINK}"),
             _rabbithole(),
+            _ghostlane(_GHOSTLANE_APPLE),
         ),
         _platform(
             "android",
             _happ(_HAPP_GOOGLE),
             _app("v2raytun", "v2RayTun", _V2RAYTUN_GOOGLE, f"v2raytun://import/{_LINK}"),
             _app("hiddify", "Hiddify", _HIDDIFY_GOOGLE, f"hiddify://import/{_LINK}"),
+            _ghostlane(_GHOSTLANE_GOOGLE),
         ),
         _platform(
             "windows",
@@ -180,12 +189,14 @@ DEFAULT_CATALOG: Final[ConnectCatalog] = ConnectCatalog(
                 _FLCLASHX_DESKTOP,
                 f"flclashx://install-config?url={_LINK}",
             ),
+            _ghostlane(_GHOSTLANE_DESKTOP),
         ),
         _platform(
             "macos",
             _happ(_HAPP_APPLE),
             _app("hiddify", "Hiddify", _HIDDIFY_APPLE, f"hiddify://import/{_LINK}"),
             _rabbithole(),
+            _ghostlane(_GHOSTLANE_DESKTOP),
         ),
         _platform(
             "linux",
@@ -198,6 +209,7 @@ DEFAULT_CATALOG: Final[ConnectCatalog] = ConnectCatalog(
                 _FLCLASHX_DESKTOP,
                 f"flclashx://install-config?url={_LINK}",
             ),
+            _ghostlane(_GHOSTLANE_DESKTOP),
         ),
         _platform("androidtv", _happ_tv(_HAPP_GOOGLE)),
         _platform("appletv", _happ_tv(_HAPP_APPLE_TV), _rabbithole(apple_tv=True)),
