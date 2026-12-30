@@ -242,6 +242,13 @@ class BlacklistSubscriptionAction(UpperStrEnum):
     DELETE = auto()
 
 
+class TrialDeviceAction(UpperStrEnum):
+    NONE = auto()
+    DISABLE = auto()
+    DELETE = auto()
+    PAUSE = auto()
+
+
 class CaptchaProvider(UpperStrEnum):
     TURNSTILE = auto()
     HCAPTCHA = auto()
